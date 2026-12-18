@@ -6,6 +6,7 @@ const healthRoutes = require('./routes/health.routes');
 const captureRoutes = require('./routes/capture.routes');
 const authRoutes = require('./routes/auth.routes');
 const endpointsRoutes = require('./routes/endpoints.routes');
+const requestsRoutes = require('./routes/requests.routes');
 const requireAuth = require('./middleware/requireAuth');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
@@ -26,6 +27,7 @@ app.use('/hook/:token', captureRoutes);
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/endpoints/:endpointId/requests', requireAuth, requestsRoutes);
 app.use('/api/endpoints', requireAuth, endpointsRoutes);
 
 if (process.env.NODE_ENV === 'production') {

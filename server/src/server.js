@@ -30,18 +30,28 @@ async function shutdown(signal = 'shutdown') {
   shutdownStarted = true;
   console.log(`${signal} received; closing server`);
 
-  try {
-    await realtime.close();
-    if (server?.listening) {
-      await new Promise((resolve, reject) => {
-        server.close((error) => (error ? reject(error) : resolve()));
-      });
+  let shutdownFailed = false;
+  const closeResource = async (label, operation) => {
+    try {
+      await operation();
+    } catch (error) {
+      shutdownFailed = true;
+      console.error(`Error while closing ${label}:`, error);
     }
-    await disconnectDatabase();
-  } catch (error) {
-    console.error('Error while shutting down:', error);
-    process.exitCode = 1;
+  };
+
+  await closeResource('Socket.IO', () => realtime.close());
+  if (server?.listening) {
+    await closeResource(
+      'HTTP server',
+      () =>
+        new Promise((resolve, reject) => {
+          server.close((error) => (error ? reject(error) : resolve()));
+        }),
+    );
   }
+  await closeResource('MongoDB connection', () => disconnectDatabase());
+  if (shutdownFailed) process.exitCode = 1;
 }
 
 if (require.main === module) {

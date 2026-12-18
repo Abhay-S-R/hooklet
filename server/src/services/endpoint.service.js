@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Endpoint = require('../models/Endpoint');
 const AppError = require('../utils/AppError');
 const { generateEndpointToken } = require('../utils/token');
+const realtime = require('./realtime');
 
 const REQUEST_COLLECTION = 'capturedrequests';
 
@@ -62,6 +63,14 @@ async function deleteOwned(userId, endpointId) {
     .collection(REQUEST_COLLECTION)
     .deleteMany({ endpoint: new mongoose.Types.ObjectId(endpointId) });
   await Endpoint.deleteOne({ _id: endpointId, owner: userId });
+
+  try {
+    realtime.emitToEndpoint(endpointId.toString(), 'endpoint:deleted', {
+      endpointId: endpointId.toString(),
+    });
+  } catch (error) {
+    console.error('Endpoint deletion notification failed:', error.message);
+  }
 }
 
 module.exports = { create, listOwned, getOwned, renameOwned, deleteOwned };

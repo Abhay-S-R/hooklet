@@ -238,9 +238,9 @@ Detailed schemas will be in the architecture document.
 
 | Layer | Tools | What it covers |
 |---|---|---|
-| Unit | Jest | body parsing, filter-query builder, signature verifier (if built), token generation |
-| API integration | Jest + Supertest + mongodb-memory-server | every route: success, validation failure, auth failure, ownership failure |
-| Socket | Jest + socket.io-client | handshake auth, room ownership, emit on capture, clear and delete events |
+| Unit | Vitest | body parsing, filter-query builder, signature verifier (if built), token generation |
+| API integration | Vitest + Supertest + mongodb-memory-server | every route: success, validation failure, auth failure, ownership failure |
+| Socket | Vitest + socket.io-client | handshake auth, room ownership, emit on capture, clear and delete events |
 | Frontend (P1) | React Testing Library | request list, detail view, filter bar |
 | Manual E2E | cURL / Postman | checklist run before submission, including one real third-party payload via the deployed instance |
 

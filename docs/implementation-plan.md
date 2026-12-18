@@ -6,7 +6,7 @@
 
 **Architecture:** A CommonJS Express 5 server owns MongoDB access, authentication, webhook capture, and Socket.IO. A React/Vite SPA uses same-origin REST and socket connections; Vite proxies `/api`, `/hook`, and `/socket.io` during development, and Express serves the client build in production. The public capture pipeline stores raw request data, while the authenticated API provides owner-scoped inspection and management.
 
-**Tech Stack:** MongoDB, Mongoose 8, Node.js LTS, Express 5, Socket.IO 4, React, Vite, React Router, Zod, bcryptjs, jsonwebtoken, Tailwind CSS; Jest/Supertest/mongodb-memory-server/socket.io-client for server tests and Vitest/React Testing Library for client tests.
+**Tech Stack:** MongoDB, Mongoose 9, Node.js LTS, Express 5, Socket.IO 4, React, Vite, React Router 7, Zod 4, bcryptjs, jsonwebtoken, Tailwind CSS; Vitest/Supertest/mongodb-memory-server/socket.io-client for server tests and Vitest/React Testing Library for client tests.
 
 **Spec:** `features.md` and `architecture.md`.
 
@@ -21,6 +21,7 @@
 - Keep the latest 200 requests per endpoint (best-effort) and expire requests after 7 days (TTL); endpoint cap is 10 per user.
 - Do not implement P2 signature verification, configurable responses, export, or sub-path capture in this assessment scope.
 - Do not log captured bodies or Authorization headers; render captured content as inert React text.
+- Keep dependencies on patched releases: Vitest 5.1.2+, Vite 6.4.6+, Mongoose 9.13.6+, mongodb-memory-server 12+, React Router 7.18.8+, and Zod 4.6.7+.
 
 ## Review Focus
 

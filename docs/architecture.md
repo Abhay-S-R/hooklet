@@ -22,12 +22,12 @@ This document describes **how the system is built**: the technology choices, the
 | Layer | Choice | Why this choice |
 |---|---|---|
 | Database | **MongoDB** (Atlas in production, Docker locally) | Flexible documents suit variable request data; TTL indexes give automatic expiry |
-| ODM | **Mongoose 8** | Schemas, validation hooks, index declaration, convenient queries |
+| ODM | **Mongoose 9** | Schemas, validation hooks, index declaration, convenient queries |
 | Server runtime | **Node.js** (current LTS) | Event loop suits I/O-bound work (DB waits, many open sockets) |
 | Web framework | **Express 5** | Mature middleware model; Express 5 forwards rejected promises from async handlers to the error middleware |
 | Realtime | **Socket.IO 4** | Rooms, automatic reconnection, handshake auth hooks, fallback transport |
 | Frontend | **React 18/19** + **Vite** | Component model, fast dev server, simple production build |
-| Routing (client) | **React Router** | Standard SPA routing, protected routes |
+| Routing (client) | **React Router 7** | Standard SPA routing, protected routes |
 
 ### 2.2 Supporting libraries
 
@@ -47,17 +47,17 @@ This document describes **how the system is built**: the technology choices, the
 
 | Concern | Choice |
 |---|---|
-| Server tests | **Jest** + **Supertest** + **mongodb-memory-server** + **socket.io-client** |
+| Server tests | **Vitest** + **Supertest** + **mongodb-memory-server** + **socket.io-client** |
 | Client tests | **Vitest** + **React Testing Library** (Vite-native) |
 | Lint and format | **ESLint** + **Prettier** |
 | Local services | **Docker Compose** (MongoDB) |
 | CI | **GitHub Actions** (install, lint, test) |
-| Dev server | `node --watch` or **nodemon**; Vite dev server |
+| Dev server | Node.js `--watch`; Vite dev server |
 | Commit style | Conventional Commits |
 
 ### 2.4 Stack decisions worth knowing
 
-- **Server is CommonJS, not ESM.** Jest's ESM support still needs experimental flags, and fighting the test runner would add friction for no benefit. (Switching to Vitest on the server is a valid alternative.)
+- **Server is CommonJS, not ESM.** Vitest runs the server tests in Node and the client tests in jsdom, so both sides share one maintained test runner.
 - **No Redux, no React Query.** The app has two data flows (endpoints list, one endpoint's request feed). A context for auth and two custom hooks are enough. A data-fetching library would also complicate merging live socket events with paged data.
 - **No CORS by default.** In development, Vite proxies `/api`, `/hook` and `/socket.io` to the Express server. In production, Express serves the built client. Everything is same-origin, so CORS is not needed. It stays available through the `CLIENT_URL` env var if the client is ever hosted separately.
 
@@ -556,9 +556,9 @@ flowchart LR
 
 | Layer | Tools | Scope |
 |---|---|---|
-| Unit | Jest | `decodeBody`, `bodyView` builder, filter-query builder, `escapeRegExp`, cursor encode/decode, token generation |
-| API integration | Jest + Supertest + mongodb-memory-server | Every route: success, validation failure, auth failure, ownership failure. Assertions check the response **and** query the DB directly |
-| Socket | Jest + socket.io-client | Handshake rejection, room ownership, event on capture, cleared/deleted events, reconnect behavior |
+| Unit | Vitest | `decodeBody`, `bodyView` builder, filter-query builder, `escapeRegExp`, cursor encode/decode, token generation |
+| API integration | Vitest + Supertest + mongodb-memory-server | Every route: success, validation failure, auth failure, ownership failure. Assertions check the response **and** query the DB directly |
+| Socket | Vitest + socket.io-client | Handshake rejection, room ownership, event on capture, cleared/deleted events, reconnect behavior |
 | Client | Vitest + React Testing Library | Request list, body viewer (including an XSS-string test), filter bar |
 | Manual E2E | cURL / Postman | Pre-submission checklist; one real third-party payload through the deployed instance |
 
@@ -634,7 +634,7 @@ Conventions:
 | 6 | Handshake JWT + per-room ownership check | Authentication once, authorization per resource | Socket outlives JWT expiry |
 | 7 | Side effects can't fail a capture | Provider gets a clean `200` once data is safely stored | Occasional missed live event or stale `lastRequestAt` |
 | 8 | JWT in `localStorage` | Simplest approach that works with the socket handshake | XSS exposure (mitigated by React escaping, no raw HTML) |
-| 9 | Server in CommonJS with Jest | Avoids ESM-in-Jest friction | Not the newest module style |
+| 9 | Server in CommonJS with Vitest | One maintained test runner covers server and client | Vitest is primarily associated with Vite projects |
 | 10 | Context + custom hooks, no Redux/React Query | Only two data flows; custom merging of live and paged data | Hand-written fetch/cursor logic |
 
 ---

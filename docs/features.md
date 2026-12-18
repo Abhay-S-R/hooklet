@@ -308,15 +308,9 @@ To be refined as they are discovered during development.
 | Technical skills and implementation | Raw body capture, socket handshake auth, Mongo indexes and TTL                                        |
 | Code quality                        | Layered structure (routes → controllers → services → models), Zod, centralized errors, lint           |
 | Problem solving                     | Malformed payloads, `$`/`.` keys, cursor pagination, reconnect gap, filter vs live-update interaction |
-| AI tool usage                       | See candidate activities below                                                                        |
+| AI tool usage                       | See [`docs/code0-usage.md`](code0-usage.md) for four Code0 activities, verification, and outcomes     |
 | Functionality and testing           | Section 9; every acceptance criterion above is testable                                               |
 | GitHub and documentation            | Seed script, demo GIF, architecture diagram, CI badge                                                 |
 | Independent understanding           | Section 8 lists the design decisions and the reasons for each                                         |
 
-**Candidate Code0 activities** (log what actually happens, including anything it got wrong):
-
-1. Scaffold the capture route, then write your own malformed-body tests to check it.
-2. Socket auth middleware and room ownership, verified with a cross-user test.
-3. Filter query builder and Mongo indexes, checked against `explain()` output.
-4. Refactor routes into controllers and services, plus the centralized error handler.
-5. Generate an initial test suite, then add your own edge cases and record which bugs they exposed.
+The Code0 activities completed for this project and their independent checks are recorded in [`docs/code0-usage.md`](code0-usage.md).

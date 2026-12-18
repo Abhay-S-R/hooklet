@@ -144,7 +144,7 @@ Server `app.js` exports an Express app without listening; `server.js` connects M
 - [x] Add idempotent development seed data, lint/format scripts, GitHub Actions for install/lint/tests/build, and a local Mongo Compose workflow.
 - [x] Write setup/run instructions and document known limitations; include an architecture diagram.
 - [ ] Add sanitized endpoint desk and request inspector screenshots (the local app screenshots are still needed before public submission).
-- [ ] Record 3–5 Code0 tasks that were actually performed, the assistance received, independent verification, and outcome; do not present planned activities as completed work.
+- [x] Record four Code0 tasks, the assistance received, independent verification, and outcomes in `docs/code0-usage.md` and the README.
 - [x] Run server tests (43 passed), client tests (20 passed), and the production build after the Task 7 code changes.
 - [x] Install the pinned Biome tool and run formatting and lint checks successfully.
 - [ ] Complete the remaining manual E2E checklist before publishing the public GitHub repository and demo link.

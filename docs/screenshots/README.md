@@ -1,10 +1,10 @@
 # Application screenshots
 
-Place current, sanitized application screenshots in this folder and link them from the root README. Before adding an image, remove test credentials, personally identifying information, and any capture URL/token that should not be public. Prefer a seeded local demo account and a non-sensitive sample payload.
+These sanitized images are linked from the root README in workflow order:
 
-Suggested captures:
+1. `01-endpoint-desk.png` — create and manage an endpoint.
+2. `02-live-endpoint.png` — copy the capture URL and inspect live connection/filter controls.
+3. `03-request-stream.png` — review captured traffic and a selected request.
+4. `04-request-details.png` — inspect headers for a bodyless GET request.
 
-- `endpoint-desk.png` — dashboard with a demo endpoint.
-- `request-inspector.png` — selected seeded request showing headers and body.
-
-Do not commit screenshots containing real webhook secrets or production payloads.
+The original screenshots included a capture token. Their README copies replace it with `[redacted]`; do not add the unredacted originals or real webhook credentials to a public repository.

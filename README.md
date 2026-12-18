@@ -114,24 +114,51 @@ The OpenAPI 3 specification is in [`server/src/openapi.yaml`](server/src/openapi
 
 ## Screenshots
 
-Add two sanitized screenshots to [`docs/screenshots/`](docs/screenshots/) before public submission: the endpoint desk and the inspector with a selected sample request. Use the seeded local data and ensure no real webhook tokens, credentials, or production payloads are visible. Screenshot placeholders are intentionally not embedded until those files exist.
+The screenshots below follow one workflow from creating an endpoint to inspecting captured traffic. Webhook tokens have been redacted in the images.
+
+### 1. Create and manage an endpoint
+
+![Hooklet endpoint desk](docs/screenshots/01-endpoint-desk.png)
+
+- The Endpoint desk is the workspace shown after signing in.
+- The form creates a named capture endpoint, and each card shows its request count and management actions.
+- This example is ready to receive its first webhook request.
+
+### 2. Open the live capture inspector
+
+![Live endpoint inspector and filters](docs/screenshots/02-live-endpoint.png)
+
+- Opening an endpoint shows its inspector and a **Live** connection status.
+- The webhook URL can be copied directly or as a ready-made cURL command for sending test traffic.
+- Request retention and method, text, and date filters are available above the request stream.
+
+### 3. Review captured requests in the stream
+
+![Populated request stream with a selected request](docs/screenshots/03-request-stream.png)
+
+- After multiple requests are sent, the stream lists them with the HTTP method, body preview, time, and size.
+- Each request carries a sequence value, making the generated test traffic easy to distinguish.
+- Selecting a row opens its details; cursor pagination lets the developer load older history as needed.
+
+### 4. Inspect a request’s details
+
+![Request detail panel for a bodyless GET request](docs/screenshots/04-request-details.png)
+
+- The detail panel shows the selected request’s method, received time, size, query parameters, and headers.
+- This bodyless GET example shows how Hooklet represents requests with no query parameters and no body.
+- A captured request can be copied as cURL or deleted from the history.
 
 ## Code0 development experience
 
-The assessment requires documented use of the Code0 VS Code extension. This section is intentionally pending until the developer supplies the Code0 activities they actually performed. Use [`docs/code0-usage.md`](docs/code0-usage.md) to record 3–5 real tasks, the assistance received, independent verification, and outcome. Do not submit the template as completed evidence.
+Code0 assisted with four development activities: adding Swagger/OpenAPI documentation, understanding the core backend tests, reviewing code and formatting with Biome, and understanding and contributing to the Docker Compose MongoDB workflow. I reviewed the resulting implementation and checked the relevant routes, tests, configuration, lint, and formatting results. The detailed activity record, including each verification and outcome, is in [`docs/code0-usage.md`](docs/code0-usage.md).
 
 ## Known limitations
 
-- Capture URLs are secret-by-obscurity; anyone who knows one can send requests to it.
-- Captured headers, including authorization credentials, are stored in plaintext. Review captured headers before sharing a copied cURL command.
-- JWTs are stored in browser local storage; there are no refresh tokens, and an established socket is not revoked on JWT expiry.
-- Binary and multipart bodies are stored but do not have a rich preview. Binary payloads are retained as base64.
-- The parsed JSON view can lose precision for very large integers; use the Raw view when exact bytes matter.
-- Search scans a capped per-endpoint request history and is not a full-text search index.
-- Retention pruning and request caps are best-effort under concurrent captures. Defaults are 200 requests per endpoint and 7 days.
-- Browser-originated cross-origin requests to capture URLs are not supported; no permissive CORS policy is enabled.
-- Rate-limit counters and Socket.IO rooms are in memory, so horizontal scaling requires shared adapters/stores.
-- There is no email verification or password-reset flow.
+- **Capture URL access:** A capture URL is a bearer secret; anyone who knows it can send requests. Browser-originated cross-origin requests are not supported because the capture route does not enable permissive CORS.
+- **Sensitive data and sessions:** Captured headers, including authorization credentials, are stored in plaintext. JWTs are stored in local storage, there are no refresh tokens, and an established socket is not revoked on JWT expiry. Review credentials before sharing a copied cURL command.
+- **Body fidelity:** Binary and multipart bodies are stored but have limited previews; binary data is stored as base64. The parsed JSON view can lose precision for very large integers, so use Raw when exact data matters.
+- **History and search:** Defaults retain up to 200 recent requests per endpoint for 7 days, with best-effort pruning under concurrent captures. Search scans this capped history rather than using a full-text index.
+- **Scaling and account recovery:** Rate limits and Socket.IO rooms are held in memory, so multiple server instances need shared stores/adapters. There is no email verification or password-reset flow.
 
 ## Repository structure
 

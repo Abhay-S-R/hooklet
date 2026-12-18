@@ -114,11 +114,11 @@ Server `app.js` exports an Express app without listening; `server.js` connects M
 
 **Interfaces:** `realtime.init(httpServer)` attaches Socket.IO; `realtime.emitToEndpoint(endpointId, event, data)` emits to `endpoint:<id>`. Client events are `endpoint:join` (with acknowledgement) and `endpoint:leave`; server events follow the event table in `architecture.md`.
 
-- [ ] Test unauthenticated/invalid JWT handshake rejection, valid handshake, authorized join, denied cross-user join, capture event, clear/delete events, and reconnect behavior.
-- [ ] Implement handshake JWT verification and room authorization through `endpointService.getOwned`.
-- [ ] Emit only summaries for new requests; clear/delete events contain endpoint/request IDs and never include full bodies.
-- [ ] Add graceful shutdown for HTTP, Socket.IO, and MongoDB; keep post-insert emit failures from failing successful captures.
-- [ ] Run focused socket and capture regression suites.
+- [x] Test unauthenticated/invalid JWT handshake rejection, valid handshake, authorized join, denied cross-user join, capture event, clear/delete events, and reconnect behavior.
+- [x] Implement handshake JWT verification and room authorization through `endpointService.getOwned`.
+- [x] Emit only summaries for new requests; clear/delete events contain endpoint/request IDs and never include full bodies.
+- [x] Add graceful shutdown for HTTP, Socket.IO, and MongoDB; keep post-insert emit failures from failing successful captures.
+- [x] Run focused socket and capture regression suites.
 
 ## Task 6: React Dashboard and Core Workflows
 
@@ -126,12 +126,13 @@ Server `app.js` exports an Express app without listening; `server.js` connects M
 
 **Interfaces:** Auth context exposes `{ user, token, login, register, logout }`. `useEndpoints()` manages endpoint CRUD. `useEndpointRequests(endpointId, filters)` returns `{ requests, selectedRequest, loadMore, refresh, loading, error, newCount, connectionState }`.
 
-- [ ] Test protected routing, auth forms, endpoint list/create/rename/delete, request rows/details, body rendering as inert text, filter empty states, and live feed reconciliation.
-- [ ] Implement fetch wrapper with bearer token and normalized errors; persist auth token in localStorage and clear session on `401`.
-- [ ] Build login/register, protected dashboard, endpoint creation/list, endpoint request feed, detail panel, headers/query/body display, and clear/delete confirmations.
-- [ ] Implement method/time/text filters and cursor “Load more”; with filters active, show a new-request banner instead of inserting unmatched live events.
-- [ ] Rejoin the active endpoint on every socket reconnect, refetch the latest page, and deduplicate merged rows by ID.
-- [ ] Run client tests and manually verify the complete register → create endpoint → send request → inspect → clear/delete flow.
+- [x] Test protected routing, auth forms, endpoint list/create/rename/delete, request rows/details, body rendering as inert text, filter empty states, and live feed reconciliation.
+- [x] Implement fetch wrapper with bearer token and normalized errors; persist auth token in localStorage and clear session on `401`.
+- [x] Build login/register, protected dashboard, endpoint creation/list, endpoint request feed, detail panel, headers/query/body display, and clear/delete confirmations.
+- [x] Implement method/time/text filters and cursor “Load more”; with filters active, show a new-request banner instead of inserting unmatched live events.
+- [x] Rejoin the active endpoint on every socket reconnect, refetch the latest page, and deduplicate merged rows by ID.
+- [x] Run client tests (15 passed).
+- [ ] Manually verify the complete register → create endpoint → send request → inspect → clear/delete flow in the browser. See [`testing-tasks-5-6.md`](testing-tasks-5-6.md).
 
 ## Task 7: Scoped P1 Polish and Submission Package
 

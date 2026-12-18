@@ -10,6 +10,17 @@ const requestsRoutes = require('./routes/requests.routes');
 const requireAuth = require('./middleware/requireAuth');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
+const swaggerUi = require('swagger-ui-express');
+const yaml = require('js-yaml');
+const fs = require('node:fs');
+
+const swaggerDocument = yaml.load(
+  fs.readFileSync(path.join(__dirname, 'openapi.yaml'), 'utf8'),
+);
+const swaggerUiHandler = swaggerUi.setup(swaggerDocument, {
+  customSiteTitle: 'Hooklet API documentation',
+  swaggerOptions: { persistAuthorization: true },
+});
 
 const app = express();
 
@@ -29,6 +40,11 @@ app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/endpoints/:endpointId/requests', requireAuth, requestsRoutes);
 app.use('/api/endpoints', requireAuth, endpointsRoutes);
+
+// Serve Swagger UI directly and at the same-origin /swagger-ui.html shortcut.
+app.use('/swagger', swaggerUi.serve, swaggerUiHandler);
+app.use(swaggerUi.serve);
+app.get('/swagger-ui.html', swaggerUiHandler);
 
 if (process.env.NODE_ENV === 'production') {
   const clientBuild = path.join(__dirname, '../../client/dist');

@@ -11,6 +11,14 @@ export default defineConfig({
     proxy: {
       '/api': apiTarget,
       '/hook': apiTarget,
+      '/swagger': apiTarget,
+      '/swagger-ui.html': apiTarget,
+      '/swagger-ui.css': apiTarget,
+      '/swagger-ui-bundle.js': apiTarget,
+      '/swagger-ui-standalone-preset.js': apiTarget,
+      '/swagger-ui-init.js': apiTarget,
+      '/favicon-16x16.png': apiTarget,
+      '/favicon-32x32.png': apiTarget,
       '/socket.io': {
         target: apiTarget,
         ws: true,

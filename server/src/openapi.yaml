@@ -1,0 +1,846 @@
+openapi: 3.0.3
+info:
+  title: Hooklet API
+  version: 1.0.0
+  description: >-
+    REST API for Hooklet's webhook capture and inspection workflows. Webhook
+    captures are public and use an endpoint token. Management routes require a
+    bearer JWT. Socket.IO live events are documented separately in the project
+    architecture documentation.
+servers:
+  - url: /
+    description: Same origin that serves Swagger UI (backend port 5000 in local development).
+tags:
+  - name: Health
+  - name: Authentication
+  - name: Endpoints
+  - name: Requests
+  - name: Webhook capture
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Check server and database status
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: Server is responding; `db` reports the current MongoDB connection state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+                db: connected
+
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register an account
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+            example:
+              email: dev@example.com
+              password: secure-password-123
+      responses:
+        '201':
+          description: Account created and authenticated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Log in
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Authenticated user and JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get the authenticated user's profile
+      operationId: getCurrentUser
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/endpoints:
+    get:
+      tags: [Endpoints]
+      summary: List the authenticated user's endpoints
+      operationId: listEndpoints
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Endpoints owned by the authenticated user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [endpoints]
+                properties:
+                  endpoints:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Endpoint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Endpoints]
+      summary: Create an endpoint
+      operationId: createEndpoint
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndpointName'
+            example:
+              name: Payments sandbox
+      responses:
+        '201':
+          description: Created endpoint. The returned URL is ready to receive webhook calls.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [endpoint]
+                properties:
+                  endpoint:
+                    $ref: '#/components/schemas/Endpoint'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/endpoints/{id}:
+    parameters:
+      - $ref: '#/components/parameters/EndpointId'
+    get:
+      tags: [Endpoints]
+      summary: Get an endpoint
+      operationId: getEndpoint
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Endpoint owned by the authenticated user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [endpoint]
+                properties:
+                  endpoint:
+                    $ref: '#/components/schemas/Endpoint'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Endpoints]
+      summary: Rename an endpoint
+      operationId: renameEndpoint
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndpointName'
+      responses:
+        '200':
+          description: Updated endpoint.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [endpoint]
+                properties:
+                  endpoint:
+                    $ref: '#/components/schemas/Endpoint'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Endpoints]
+      summary: Delete an endpoint and its captured requests
+      operationId: deleteEndpoint
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Endpoint and its request history deleted.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/endpoints/{endpointId}/requests:
+    parameters:
+      - $ref: '#/components/parameters/RequestEndpointId'
+    get:
+      tags: [Requests]
+      summary: List an endpoint's captured requests
+      operationId: listEndpointRequests
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          description: Page size; the server defaults to 50.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          description: Opaque cursor returned as `nextCursor` on the previous page.
+          schema:
+            type: string
+            maxLength: 512
+        - name: method
+          in: query
+          description: Filter by one or more HTTP methods. Repeat the parameter or provide comma-separated values.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+              example: POST
+        - name: from
+          in: query
+          description: Include requests received at or after this timestamp.
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Include requests received at or before this timestamp.
+          schema:
+            type: string
+            format: date-time
+        - name: q
+          in: query
+          description: Case-insensitive literal search across URL, body text, and header values.
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: Newest matching requests and an optional next-page cursor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestListResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Requests]
+      summary: Clear an endpoint's request history
+      operationId: clearEndpointRequests
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: All captured requests for the endpoint deleted.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/endpoints/{endpointId}/requests/{requestId}:
+    parameters:
+      - $ref: '#/components/parameters/RequestEndpointId'
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      tags: [Requests]
+      summary: Get a captured request in full detail
+      operationId: getEndpointRequest
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Request headers, query values, raw body, and parsed body view.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request]
+                properties:
+                  request:
+                    $ref: '#/components/schemas/RequestDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Requests]
+      summary: Delete one captured request
+      operationId: deleteEndpointRequest
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Captured request deleted.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /hook/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: Public token generated for an endpoint (22 base64url characters).
+        schema:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{22}$'
+          example: n7C9el7XGXBzgqGaFBSzAQ
+    post:
+      tags: [Webhook capture]
+      summary: Capture a webhook request
+      operationId: captureWebhookPost
+      description: >-
+        The capture route accepts any HTTP method and stores the original request.
+        OpenAPI 3.0 has no `ANY` operation, so this POST operation is provided as
+        the interactive example; GET, PUT, PATCH, DELETE, OPTIONS, HEAD, and TRACE
+        are also accepted by the server. No JWT is required; possession of the
+        endpoint token routes the request.
+      security: []
+      requestBody:
+        required: false
+        description: Raw request body. Malformed JSON is accepted and stored as received.
+        content:
+          application/json:
+            schema: {}
+            example:
+              id: evt_123
+              amount: 4999
+          text/plain:
+            schema:
+              type: string
+          application/x-www-form-urlencoded:
+            schema:
+              type: string
+            example: tag=one&tag=two
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/CaptureAccepted'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      tags: [Webhook capture]
+      summary: Capture a GET webhook request
+      operationId: captureWebhookGet
+      description: Accepts a bodyless GET or a GET with query parameters and captures it.
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/CaptureAccepted'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    put:
+      tags: [Webhook capture]
+      summary: Capture a PUT webhook request
+      operationId: captureWebhookPut
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/WebhookRequestBody'
+      responses:
+        '200':
+          $ref: '#/components/responses/CaptureAccepted'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    patch:
+      tags: [Webhook capture]
+      summary: Capture a PATCH webhook request
+      operationId: captureWebhookPatch
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/WebhookRequestBody'
+      responses:
+        '200':
+          $ref: '#/components/responses/CaptureAccepted'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      tags: [Webhook capture]
+      summary: Capture a DELETE webhook request
+      operationId: captureWebhookDelete
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/WebhookRequestBody'
+      responses:
+        '200':
+          $ref: '#/components/responses/CaptureAccepted'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    options:
+      tags: [Webhook capture]
+      summary: Capture an OPTIONS webhook request
+      operationId: captureWebhookOptions
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/CaptureAccepted'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    head:
+      tags: [Webhook capture]
+      summary: Capture a HEAD webhook request
+      operationId: captureWebhookHead
+      description: Captures the request; HTTP HEAD responses do not include a response body.
+      security: []
+      responses:
+        '200':
+          description: Request captured. The acknowledgement body is suppressed for HEAD.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    trace:
+      tags: [Webhook capture]
+      summary: Capture a TRACE webhook request
+      operationId: captureWebhookTrace
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/CaptureAccepted'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Use the token returned by register or login.
+  parameters:
+    EndpointId:
+      name: id
+      in: path
+      required: true
+      description: MongoDB ObjectId of the endpoint (24 hexadecimal characters).
+      schema:
+        $ref: '#/components/schemas/ObjectId'
+    RequestEndpointId:
+      name: endpointId
+      in: path
+      required: true
+      description: MongoDB ObjectId of the endpoint (24 hexadecimal characters).
+      schema:
+        $ref: '#/components/schemas/ObjectId'
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      description: MongoDB ObjectId of the captured request (24 hexadecimal characters).
+      schema:
+        $ref: '#/components/schemas/ObjectId'
+  requestBodies:
+    WebhookRequestBody:
+      required: false
+      description: Raw request body. Malformed JSON is accepted and stored as received.
+      content:
+        application/json:
+          schema: {}
+          example:
+            id: evt_123
+            amount: 4999
+        text/plain:
+          schema:
+            type: string
+        application/x-www-form-urlencoded:
+          schema:
+            type: string
+          example: tag=one&tag=two
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+  responses:
+    CaptureAccepted:
+      description: Request captured and stored.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CaptureResponse'
+          example:
+            received: true
+            id: 65f0c6f75a7a6f03d68c10a1
+    ValidationError:
+      description: Request validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Authentication is missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Endpoint, request, or webhook token was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Email is already registered or endpoint limit has been reached.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimited:
+      description: Request limit exceeded; retry after the rate-limit window.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge:
+      description: Captured request body exceeds the configured size limit.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Unexpected server error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    ObjectId:
+      type: string
+      pattern: '^[a-fA-F0-9]{24}$'
+      example: 65f0c6f75a7a6f03d68c10a1
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          description: Trimmed and normalized to lowercase by the server.
+          example: dev@example.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          format: password
+          example: secure-password-123
+    User:
+      type: object
+      required: [id, email, createdAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+          description: Signed JWT for the bearerAuth scheme.
+        user:
+          $ref: '#/components/schemas/User'
+    HealthResponse:
+      type: object
+      required: [status, db]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        db:
+          type: string
+          enum: [connected, disconnected]
+    EndpointName:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Trimmed by the server.
+          example: Payments sandbox
+    Endpoint:
+      type: object
+      required: [id, name, token, url, requestCount, lastRequestAt, createdAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        name:
+          type: string
+        token:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{22}$'
+        url:
+          type: string
+          format: uri
+        requestCount:
+          type: integer
+          minimum: 0
+          description: Included in endpoint list responses; single endpoint responses currently report zero.
+        lastRequestAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    CaptureResponse:
+      type: object
+      required: [received, id]
+      properties:
+        received:
+          type: boolean
+          enum: [true]
+        id:
+          $ref: '#/components/schemas/ObjectId'
+    Header:
+      type: object
+      required: [name, value]
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+    QueryValue:
+      type: object
+      required: [name, value]
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+    RequestSummary:
+      type: object
+      required: [id, method, url, contentType, size, receivedAt, bodyPreview]
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        method:
+          type: string
+          example: POST
+        url:
+          type: string
+          description: Original request URL, including query string.
+        contentType:
+          type: string
+        size:
+          type: integer
+          minimum: 0
+          description: Raw request body size in bytes.
+        receivedAt:
+          type: string
+          format: date-time
+        bodyPreview:
+          type: string
+          maxLength: 160
+          description: UTF-8 preview, or `[binary body]` for binary payloads.
+    RequestListResponse:
+      type: object
+      required: [requests, nextCursor]
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestSummary'
+        nextCursor:
+          type: string
+          nullable: true
+    BodyView:
+      type: object
+      description: Parsed body classification; all body content is inert data.
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [empty, binary, json, unparseable, form, multipart, text]
+        value:
+          description: Parsed JSON value when kind is `json`.
+        error:
+          type: string
+          description: JSON parser message when kind is `unparseable`.
+        fields:
+          type: array
+          description: Ordered decoded fields when kind is `form`.
+          items:
+            $ref: '#/components/schemas/QueryValue'
+    RequestDetail:
+      type: object
+      required: [id, endpointId, method, url, headers, query, body, bodyEncoding, contentType, size, ip, receivedAt, bodyView]
+      properties:
+        id:
+          $ref: '#/components/schemas/ObjectId'
+        endpointId:
+          $ref: '#/components/schemas/ObjectId'
+        method:
+          type: string
+        url:
+          type: string
+        headers:
+          type: array
+          description: Ordered list; duplicate header names remain separate entries.
+          items:
+            $ref: '#/components/schemas/Header'
+        query:
+          type: array
+          description: Ordered list; duplicate query parameter names remain separate entries.
+          items:
+            $ref: '#/components/schemas/QueryValue'
+        body:
+          type: string
+          description: Raw UTF-8 text or base64-encoded bytes, according to bodyEncoding.
+        bodyEncoding:
+          type: string
+          enum: [utf8, base64]
+        contentType:
+          type: string
+        size:
+          type: integer
+          minimum: 0
+        ip:
+          type: string
+        receivedAt:
+          type: string
+          format: date-time
+        bodyView:
+          $ref: '#/components/schemas/BodyView'
+    ErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                $ref: '#/components/schemas/ErrorDetail'

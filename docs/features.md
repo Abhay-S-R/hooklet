@@ -93,7 +93,7 @@ It responds quickly with `200 {"received": true, "id": "<requestId>"}`.
 
 **Limits**
 - Body over the limit (default 1 MB, configurable) → `413`, nothing stored.
-- Rate limit per endpoint/IP (generous default, configurable) → `429`.
+- Rate limit per endpoint token (generous default of 120 requests/minute, configurable) → `429`. The limit is shared across all source IPs using that endpoint token; authentication routes use a separate per-IP limit.
 - Unknown or deleted token → `404`, nothing stored.
 
 **Acceptance criteria (each becomes a test)**
@@ -103,6 +103,7 @@ It responds quickly with `200 {"received": true, "id": "<requestId>"}`.
 - Duplicate query params (`?x=1&x=2`) and duplicate headers are preserved.
 - A 1.5 MB body → `413` and no document created.
 - Request to an unknown token → `404`.
+- Requests to the same endpoint from multiple source IPs share one rate-limit bucket; exceeding the configured per-token limit returns `429`.
 
 ### F4. Request Inspector (History and Detail) · Size M
 
@@ -156,7 +157,7 @@ It responds quickly with `200 {"received": true, "id": "<requestId>"}`.
 - Zod schemas validate body, params and query for every management route.
 - Centralized error middleware returns a consistent shape: `{ "error": { "code", "message", "details?" } }`. No stack traces in production.
 - Async errors are forwarded to the error middleware. Unknown routes return a JSON `404`.
-- `helmet`, CORS allow-list, rate limiting on auth routes, environment variables validated at startup.
+- `helmet`, per-IP rate limiting on auth routes, and environment variables validated at startup. CORS is disabled for the same-origin deployment; only enable an explicit origin allow-list if the client is hosted separately.
 
 **Acceptance criteria**
 - Invalid ObjectId in a URL → `400`, not `500`.

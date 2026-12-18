@@ -17,9 +17,8 @@ export async function listRequests(token, endpointId, filters = {}, cursor) {
 }
 
 export async function getRequest(token, endpointId, requestId) {
-  return (
-    await apiRequest(`/api/endpoints/${endpointId}/requests/${requestId}`, { token })
-  ).request;
+  return (await apiRequest(`/api/endpoints/${endpointId}/requests/${requestId}`, { token }))
+    .request;
 }
 
 export async function deleteRequest(token, endpointId, requestId) {

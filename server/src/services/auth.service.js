@@ -34,9 +34,7 @@ async function register({ email, password }) {
 
 async function login({ email, password }) {
   const user = await User.findOne({ email }).select('+passwordHash');
-  const passwordMatches = user
-    ? await bcrypt.compare(password, user.passwordHash)
-    : false;
+  const passwordMatches = user ? await bcrypt.compare(password, user.passwordHash) : false;
 
   if (!passwordMatches) {
     throw new AppError(401, 'UNAUTHORIZED', 'Invalid email or password');

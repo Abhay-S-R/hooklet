@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 
-export function useSocket({ token, endpointId, onNew, onDeleted, onCleared, onEndpointDeleted, onReconnect }) {
+export function useSocket({
+  token,
+  endpointId,
+  onNew,
+  onDeleted,
+  onCleared,
+  onEndpointDeleted,
+  onReconnect,
+}) {
   const [connectionState, setConnectionState] = useState('connecting');
   const callbacks = useRef({ onNew, onDeleted, onCleared, onEndpointDeleted, onReconnect });
   callbacks.current = { onNew, onDeleted, onCleared, onEndpointDeleted, onReconnect };

@@ -33,11 +33,7 @@ function buildFilterQuery(endpointId, filters) {
   if (filters.q) {
     const search = new RegExp(escapeRegExp(filters.q), 'i');
     conjunction.push({
-      $or: [
-        { url: search },
-        { body: search, bodyEncoding: 'utf8' },
-        { 'headers.value': search },
-      ],
+      $or: [{ url: search }, { body: search, bodyEncoding: 'utf8' }, { 'headers.value': search }],
     });
   }
 
@@ -67,9 +63,7 @@ function parseQuery(url) {
 async function listOwned(userId, endpointId, filters) {
   const endpoint = await endpointService.getOwned(userId, endpointId);
   const limit = filters.limit || 50;
-  const found = await CapturedRequest.find(
-    buildFilterQuery(endpoint._id, filters),
-  )
+  const found = await CapturedRequest.find(buildFilterQuery(endpoint._id, filters))
     .sort({ receivedAt: -1, _id: -1 })
     .limit(limit + 1)
     .lean();

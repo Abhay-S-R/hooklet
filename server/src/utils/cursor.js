@@ -11,10 +11,7 @@ function decodeCursor(cursor) {
   try {
     const value = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
     const receivedAt = new Date(value.receivedAt);
-    if (
-      Number.isNaN(receivedAt.getTime()) ||
-      !mongoose.isValidObjectId(value._id)
-    ) {
+    if (Number.isNaN(receivedAt.getTime()) || !mongoose.isValidObjectId(value._id)) {
       throw new Error('Invalid cursor fields');
     }
     return { receivedAt, _id: new mongoose.Types.ObjectId(value._id) };

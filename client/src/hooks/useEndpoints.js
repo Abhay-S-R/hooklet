@@ -25,24 +25,35 @@ export function useEndpoints() {
     refresh();
   }, [refresh]);
 
-  const create = useCallback(async (name) => {
-    const endpoint = await createEndpoint(token, name);
-    setEndpoints((current) => [endpoint, ...current]);
-    return endpoint;
-  }, [token]);
+  const create = useCallback(
+    async (name) => {
+      const endpoint = await createEndpoint(token, name);
+      setEndpoints((current) => [endpoint, ...current]);
+      return endpoint;
+    },
+    [token],
+  );
 
-  const rename = useCallback(async (endpointId, name) => {
-    const endpoint = await renameEndpoint(token, endpointId, name);
-    setEndpoints((current) => current.map((item) =>
-      item.id === endpointId ? { ...item, ...endpoint, requestCount: item.requestCount } : item,
-    ));
-    return endpoint;
-  }, [token]);
+  const rename = useCallback(
+    async (endpointId, name) => {
+      const endpoint = await renameEndpoint(token, endpointId, name);
+      setEndpoints((current) =>
+        current.map((item) =>
+          item.id === endpointId ? { ...item, ...endpoint, requestCount: item.requestCount } : item,
+        ),
+      );
+      return endpoint;
+    },
+    [token],
+  );
 
-  const remove = useCallback(async (endpointId) => {
-    await deleteEndpoint(token, endpointId);
-    setEndpoints((current) => current.filter((item) => item.id !== endpointId));
-  }, [token]);
+  const remove = useCallback(
+    async (endpointId) => {
+      await deleteEndpoint(token, endpointId);
+      setEndpoints((current) => current.filter((item) => item.id !== endpointId));
+    },
+    [token],
+  );
 
   return { endpoints, loading, error, refresh, create, rename, remove };
 }

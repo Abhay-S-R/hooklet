@@ -25,10 +25,7 @@ async function registerUser(overrides = {}) {
 }
 
 async function createEndpoint(token, name = 'Test endpoint') {
-  return request(app)
-    .post('/api/endpoints')
-    .set('Authorization', `Bearer ${token}`)
-    .send({ name });
+  return request(app).post('/api/endpoints').set('Authorization', `Bearer ${token}`).send({ name });
 }
 
 describe('authentication routes', () => {
@@ -67,9 +64,7 @@ describe('authentication routes', () => {
 
     expect(wrongPassword.status).toBe(401);
     expect(unknownEmail.status).toBe(401);
-    expect(wrongPassword.body.error.message).toBe(
-      unknownEmail.body.error.message,
-    );
+    expect(wrongPassword.body.error.message).toBe(unknownEmail.body.error.message);
   });
 
   test('rejects short passwords with a field-level validation error', async () => {
@@ -78,9 +73,7 @@ describe('authentication routes', () => {
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
     expect(response.body.error.details).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ field: 'password' }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ field: 'password' })]),
     );
   });
 
@@ -153,9 +146,7 @@ describe('endpoint management routes', () => {
       .patch(`/api/endpoints/${endpointId}`)
       .set(auth)
       .send({ name: 'Stolen endpoint' });
-    const remove = await request(app)
-      .delete(`/api/endpoints/${endpointId}`)
-      .set(auth);
+    const remove = await request(app).delete(`/api/endpoints/${endpointId}`).set(auth);
 
     expect(read.status).toBe(404);
     expect(rename.status).toBe(404);

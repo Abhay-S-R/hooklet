@@ -14,9 +14,7 @@ const swaggerUi = require('swagger-ui-express');
 const yaml = require('js-yaml');
 const fs = require('node:fs');
 
-const swaggerDocument = yaml.load(
-  fs.readFileSync(path.join(__dirname, 'openapi.yaml'), 'utf8'),
-);
+const swaggerDocument = yaml.load(fs.readFileSync(path.join(__dirname, 'openapi.yaml'), 'utf8'));
 const swaggerUiHandler = swaggerUi.setup(swaggerDocument, {
   customSiteTitle: 'Hooklet API documentation',
   swaggerOptions: { persistAuthorization: true },
@@ -50,11 +48,7 @@ if (process.env.NODE_ENV === 'production') {
   const clientBuild = path.join(__dirname, '../../client/dist');
   app.use(express.static(clientBuild));
   app.get('/{*splat}', (req, res, next) => {
-    if (
-      req.path === '/api' ||
-      req.path.startsWith('/api/') ||
-      req.path.startsWith('/hook/')
-    ) {
+    if (req.path === '/api' || req.path.startsWith('/api/') || req.path.startsWith('/hook/')) {
       return next();
     }
     return res.sendFile(path.join(clientBuild, 'index.html'));

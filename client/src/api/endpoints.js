@@ -5,8 +5,7 @@ export async function listEndpoints(token) {
 }
 
 export async function createEndpoint(token, name) {
-  return (await apiRequest('/api/endpoints', { token, method: 'POST', body: { name } }))
-    .endpoint;
+  return (await apiRequest('/api/endpoints', { token, method: 'POST', body: { name } })).endpoint;
 }
 
 export async function getEndpoint(token, endpointId) {

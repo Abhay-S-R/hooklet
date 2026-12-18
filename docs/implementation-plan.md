@@ -131,7 +131,7 @@ Server `app.js` exports an Express app without listening; `server.js` connects M
 - [x] Build login/register, protected dashboard, endpoint creation/list, endpoint request feed, detail panel, headers/query/body display, and clear/delete confirmations.
 - [x] Implement method/time/text filters and cursor “Load more”; with filters active, show a new-request banner instead of inserting unmatched live events.
 - [x] Rejoin the active endpoint on every socket reconnect, refetch the latest page, and deduplicate merged rows by ID.
-- [x] Run client tests (15 passed).
+- [x] Run client tests (20 passed after the Task 7 copy controls were added).
 - [ ] Manually verify the complete register → create endpoint → send request → inspect → clear/delete flow in the browser. See [`testing-tasks-5-6.md`](testing-tasks-5-6.md).
 
 ## Task 7: Scoped P1 Polish and Submission Package
@@ -140,11 +140,14 @@ Server `app.js` exports an Express app without listening; `server.js` connects M
 
 **Interfaces:** Copy actions expose webhook URL, ready-made cURL, raw request body, and request-as-cURL. README documents setup, environment, run commands, features, architecture, tests, limitations, demo, and actual Code0 activities.
 
-- [ ] Add copy helpers, connection/loading/error/empty states, responsive layout, and clear confirmation UX.
-- [ ] Add seed data, lint/format scripts, GitHub Actions for install/lint/tests, and a local Mongo Compose workflow.
-- [ ] Write setup/run instructions and document known limitations from `architecture.md`; include architecture diagram and screenshots or a short demo.
+- [x] Add copy helpers for webhook URLs, ready-made cURL, raw request bodies, and captured requests. Connection/loading/error/empty states, responsive layout, and clear confirmation UX are present.
+- [x] Add idempotent development seed data, lint/format scripts, GitHub Actions for install/lint/tests/build, and a local Mongo Compose workflow.
+- [x] Write setup/run instructions and document known limitations; include an architecture diagram.
+- [ ] Add sanitized endpoint desk and request inspector screenshots (the local app screenshots are still needed before public submission).
 - [ ] Record 3–5 Code0 tasks that were actually performed, the assistance received, independent verification, and outcome; do not present planned activities as completed work.
-- [ ] Run the full server/client test suites, lint, production build, and manual E2E checklist; fix failures before publishing the public GitHub repository and demo link.
+- [x] Run server tests (43 passed), client tests (20 passed), and the production build after the Task 7 code changes.
+- [x] Install the pinned Biome tool and run formatting and lint checks successfully.
+- [ ] Complete the remaining manual E2E checklist before publishing the public GitHub repository and demo link.
 
 ## Scope Cut Line
 

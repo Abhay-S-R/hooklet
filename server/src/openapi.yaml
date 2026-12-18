@@ -24,12 +24,12 @@ paths:
       operationId: getHealth
       security: []
       responses:
-        '200':
+        "200":
           description: Server is responding; `db` reports the current MongoDB connection state.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HealthResponse'
+                $ref: "#/components/schemas/HealthResponse"
               example:
                 status: ok
                 db: connected
@@ -45,23 +45,23 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Credentials'
+              $ref: "#/components/schemas/Credentials"
             example:
               email: dev@example.com
               password: secure-password-123
       responses:
-        '201':
+        "201":
           description: Account created and authenticated.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthResponse'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '429':
-          $ref: '#/components/responses/RateLimited'
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
 
   /api/auth/login:
     post:
@@ -74,20 +74,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Credentials'
+              $ref: "#/components/schemas/Credentials"
       responses:
-        '200':
+        "200":
           description: Authenticated user and JWT.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthResponse'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '429':
-          $ref: '#/components/responses/RateLimited'
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
 
   /api/auth/me:
     get:
@@ -97,7 +97,7 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        '200':
+        "200":
           description: Current user.
           content:
             application/json:
@@ -106,11 +106,11 @@ paths:
                 required: [user]
                 properties:
                   user:
-                    $ref: '#/components/schemas/User'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+                    $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /api/endpoints:
     get:
@@ -120,7 +120,7 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        '200':
+        "200":
           description: Endpoints owned by the authenticated user.
           content:
             application/json:
@@ -131,9 +131,9 @@ paths:
                   endpoints:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Endpoint'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                      $ref: "#/components/schemas/Endpoint"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
     post:
       tags: [Endpoints]
       summary: Create an endpoint
@@ -145,11 +145,11 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EndpointName'
+              $ref: "#/components/schemas/EndpointName"
             example:
               name: Payments sandbox
       responses:
-        '201':
+        "201":
           description: Created endpoint. The returned URL is ready to receive webhook calls.
           content:
             application/json:
@@ -158,17 +158,17 @@ paths:
                 required: [endpoint]
                 properties:
                   endpoint:
-                    $ref: '#/components/schemas/Endpoint'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '409':
-          $ref: '#/components/responses/Conflict'
+                    $ref: "#/components/schemas/Endpoint"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /api/endpoints/{id}:
     parameters:
-      - $ref: '#/components/parameters/EndpointId'
+      - $ref: "#/components/parameters/EndpointId"
     get:
       tags: [Endpoints]
       summary: Get an endpoint
@@ -176,7 +176,7 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        '200':
+        "200":
           description: Endpoint owned by the authenticated user.
           content:
             application/json:
@@ -185,13 +185,13 @@ paths:
                 required: [endpoint]
                 properties:
                   endpoint:
-                    $ref: '#/components/schemas/Endpoint'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+                    $ref: "#/components/schemas/Endpoint"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
     patch:
       tags: [Endpoints]
       summary: Rename an endpoint
@@ -203,9 +203,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EndpointName'
+              $ref: "#/components/schemas/EndpointName"
       responses:
-        '200':
+        "200":
           description: Updated endpoint.
           content:
             application/json:
@@ -214,13 +214,13 @@ paths:
                 required: [endpoint]
                 properties:
                   endpoint:
-                    $ref: '#/components/schemas/Endpoint'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+                    $ref: "#/components/schemas/Endpoint"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
     delete:
       tags: [Endpoints]
       summary: Delete an endpoint and its captured requests
@@ -228,18 +228,18 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        '204':
+        "204":
           description: Endpoint and its request history deleted.
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /api/endpoints/{endpointId}/requests:
     parameters:
-      - $ref: '#/components/parameters/RequestEndpointId'
+      - $ref: "#/components/parameters/RequestEndpointId"
     get:
       tags: [Requests]
       summary: List an endpoint's captured requests
@@ -290,18 +290,18 @@ paths:
             type: string
             maxLength: 120
       responses:
-        '200':
+        "200":
           description: Newest matching requests and an optional next-page cursor.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestListResponse'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+                $ref: "#/components/schemas/RequestListResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
     delete:
       tags: [Requests]
       summary: Clear an endpoint's request history
@@ -309,19 +309,19 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        '204':
+        "204":
           description: All captured requests for the endpoint deleted.
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /api/endpoints/{endpointId}/requests/{requestId}:
     parameters:
-      - $ref: '#/components/parameters/RequestEndpointId'
-      - $ref: '#/components/parameters/RequestId'
+      - $ref: "#/components/parameters/RequestEndpointId"
+      - $ref: "#/components/parameters/RequestId"
     get:
       tags: [Requests]
       summary: Get a captured request in full detail
@@ -329,7 +329,7 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        '200':
+        "200":
           description: Request headers, query values, raw body, and parsed body view.
           content:
             application/json:
@@ -338,13 +338,13 @@ paths:
                 required: [request]
                 properties:
                   request:
-                    $ref: '#/components/schemas/RequestDetail'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+                    $ref: "#/components/schemas/RequestDetail"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
     delete:
       tags: [Requests]
       summary: Delete one captured request
@@ -352,14 +352,14 @@ paths:
       security:
         - bearerAuth: []
       responses:
-        '204':
+        "204":
           description: Captured request deleted.
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /hook/{token}:
     parameters:
@@ -369,7 +369,7 @@ paths:
         description: Public token generated for an endpoint (22 base64url characters).
         schema:
           type: string
-          pattern: '^[A-Za-z0-9_-]{22}$'
+          pattern: "^[A-Za-z0-9_-]{22}$"
           example: n7C9el7XGXBzgqGaFBSzAQ
     post:
       tags: [Webhook capture]
@@ -403,16 +403,16 @@ paths:
               type: string
               format: binary
       responses:
-        '200':
-          $ref: '#/components/responses/CaptureAccepted'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '413':
-          $ref: '#/components/responses/PayloadTooLarge'
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '500':
-          $ref: '#/components/responses/InternalError'
+        "200":
+          $ref: "#/components/responses/CaptureAccepted"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
     get:
       tags: [Webhook capture]
       summary: Capture a GET webhook request
@@ -420,72 +420,72 @@ paths:
       description: Accepts a bodyless GET or a GET with query parameters and captures it.
       security: []
       responses:
-        '200':
-          $ref: '#/components/responses/CaptureAccepted'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '429':
-          $ref: '#/components/responses/RateLimited'
+        "200":
+          $ref: "#/components/responses/CaptureAccepted"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
     put:
       tags: [Webhook capture]
       summary: Capture a PUT webhook request
       operationId: captureWebhookPut
       security: []
       requestBody:
-        $ref: '#/components/requestBodies/WebhookRequestBody'
+        $ref: "#/components/requestBodies/WebhookRequestBody"
       responses:
-        '200':
-          $ref: '#/components/responses/CaptureAccepted'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '413':
-          $ref: '#/components/responses/PayloadTooLarge'
-        '429':
-          $ref: '#/components/responses/RateLimited'
+        "200":
+          $ref: "#/components/responses/CaptureAccepted"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
     patch:
       tags: [Webhook capture]
       summary: Capture a PATCH webhook request
       operationId: captureWebhookPatch
       security: []
       requestBody:
-        $ref: '#/components/requestBodies/WebhookRequestBody'
+        $ref: "#/components/requestBodies/WebhookRequestBody"
       responses:
-        '200':
-          $ref: '#/components/responses/CaptureAccepted'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '413':
-          $ref: '#/components/responses/PayloadTooLarge'
-        '429':
-          $ref: '#/components/responses/RateLimited'
+        "200":
+          $ref: "#/components/responses/CaptureAccepted"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
     delete:
       tags: [Webhook capture]
       summary: Capture a DELETE webhook request
       operationId: captureWebhookDelete
       security: []
       requestBody:
-        $ref: '#/components/requestBodies/WebhookRequestBody'
+        $ref: "#/components/requestBodies/WebhookRequestBody"
       responses:
-        '200':
-          $ref: '#/components/responses/CaptureAccepted'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '413':
-          $ref: '#/components/responses/PayloadTooLarge'
-        '429':
-          $ref: '#/components/responses/RateLimited'
+        "200":
+          $ref: "#/components/responses/CaptureAccepted"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
     options:
       tags: [Webhook capture]
       summary: Capture an OPTIONS webhook request
       operationId: captureWebhookOptions
       security: []
       responses:
-        '200':
-          $ref: '#/components/responses/CaptureAccepted'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '429':
-          $ref: '#/components/responses/RateLimited'
+        "200":
+          $ref: "#/components/responses/CaptureAccepted"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
     head:
       tags: [Webhook capture]
       summary: Capture a HEAD webhook request
@@ -493,24 +493,24 @@ paths:
       description: Captures the request; HTTP HEAD responses do not include a response body.
       security: []
       responses:
-        '200':
+        "200":
           description: Request captured. The acknowledgement body is suppressed for HEAD.
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '429':
-          $ref: '#/components/responses/RateLimited'
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
     trace:
       tags: [Webhook capture]
       summary: Capture a TRACE webhook request
       operationId: captureWebhookTrace
       security: []
       responses:
-        '200':
-          $ref: '#/components/responses/CaptureAccepted'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '429':
-          $ref: '#/components/responses/RateLimited'
+        "200":
+          $ref: "#/components/responses/CaptureAccepted"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
 
 components:
   securitySchemes:
@@ -526,21 +526,21 @@ components:
       required: true
       description: MongoDB ObjectId of the endpoint (24 hexadecimal characters).
       schema:
-        $ref: '#/components/schemas/ObjectId'
+        $ref: "#/components/schemas/ObjectId"
     RequestEndpointId:
       name: endpointId
       in: path
       required: true
       description: MongoDB ObjectId of the endpoint (24 hexadecimal characters).
       schema:
-        $ref: '#/components/schemas/ObjectId'
+        $ref: "#/components/schemas/ObjectId"
     RequestId:
       name: requestId
       in: path
       required: true
       description: MongoDB ObjectId of the captured request (24 hexadecimal characters).
       schema:
-        $ref: '#/components/schemas/ObjectId'
+        $ref: "#/components/schemas/ObjectId"
   requestBodies:
     WebhookRequestBody:
       required: false
@@ -568,7 +568,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/CaptureResponse'
+            $ref: "#/components/schemas/CaptureResponse"
           example:
             received: true
             id: 65f0c6f75a7a6f03d68c10a1
@@ -577,47 +577,47 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
       description: Authentication is missing or invalid.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
     NotFound:
       description: Endpoint, request, or webhook token was not found.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
     Conflict:
       description: Email is already registered or endpoint limit has been reached.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
     RateLimited:
       description: Request limit exceeded; retry after the rate-limit window.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
     PayloadTooLarge:
       description: Captured request body exceeds the configured size limit.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
     InternalError:
       description: Unexpected server error.
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
     ObjectId:
       type: string
-      pattern: '^[a-fA-F0-9]{24}$'
+      pattern: "^[a-fA-F0-9]{24}$"
       example: 65f0c6f75a7a6f03d68c10a1
     Credentials:
       type: object
@@ -640,7 +640,7 @@ components:
       required: [id, email, createdAt]
       properties:
         id:
-          $ref: '#/components/schemas/ObjectId'
+          $ref: "#/components/schemas/ObjectId"
         email:
           type: string
           format: email
@@ -655,7 +655,7 @@ components:
           type: string
           description: Signed JWT for the bearerAuth scheme.
         user:
-          $ref: '#/components/schemas/User'
+          $ref: "#/components/schemas/User"
     HealthResponse:
       type: object
       required: [status, db]
@@ -682,12 +682,12 @@ components:
       required: [id, name, token, url, requestCount, lastRequestAt, createdAt]
       properties:
         id:
-          $ref: '#/components/schemas/ObjectId'
+          $ref: "#/components/schemas/ObjectId"
         name:
           type: string
         token:
           type: string
-          pattern: '^[A-Za-z0-9_-]{22}$'
+          pattern: "^[A-Za-z0-9_-]{22}$"
         url:
           type: string
           format: uri
@@ -710,7 +710,7 @@ components:
           type: boolean
           enum: [true]
         id:
-          $ref: '#/components/schemas/ObjectId'
+          $ref: "#/components/schemas/ObjectId"
     Header:
       type: object
       required: [name, value]
@@ -732,7 +732,7 @@ components:
       required: [id, method, url, contentType, size, receivedAt, bodyPreview]
       properties:
         id:
-          $ref: '#/components/schemas/ObjectId'
+          $ref: "#/components/schemas/ObjectId"
         method:
           type: string
           example: POST
@@ -759,7 +759,7 @@ components:
         requests:
           type: array
           items:
-            $ref: '#/components/schemas/RequestSummary'
+            $ref: "#/components/schemas/RequestSummary"
         nextCursor:
           type: string
           nullable: true
@@ -780,15 +780,30 @@ components:
           type: array
           description: Ordered decoded fields when kind is `form`.
           items:
-            $ref: '#/components/schemas/QueryValue'
+            $ref: "#/components/schemas/QueryValue"
     RequestDetail:
       type: object
-      required: [id, endpointId, method, url, headers, query, body, bodyEncoding, contentType, size, ip, receivedAt, bodyView]
+      required:
+        [
+          id,
+          endpointId,
+          method,
+          url,
+          headers,
+          query,
+          body,
+          bodyEncoding,
+          contentType,
+          size,
+          ip,
+          receivedAt,
+          bodyView,
+        ]
       properties:
         id:
-          $ref: '#/components/schemas/ObjectId'
+          $ref: "#/components/schemas/ObjectId"
         endpointId:
-          $ref: '#/components/schemas/ObjectId'
+          $ref: "#/components/schemas/ObjectId"
         method:
           type: string
         url:
@@ -797,12 +812,12 @@ components:
           type: array
           description: Ordered list; duplicate header names remain separate entries.
           items:
-            $ref: '#/components/schemas/Header'
+            $ref: "#/components/schemas/Header"
         query:
           type: array
           description: Ordered list; duplicate query parameter names remain separate entries.
           items:
-            $ref: '#/components/schemas/QueryValue'
+            $ref: "#/components/schemas/QueryValue"
         body:
           type: string
           description: Raw UTF-8 text or base64-encoded bytes, according to bodyEncoding.
@@ -820,7 +835,7 @@ components:
           type: string
           format: date-time
         bodyView:
-          $ref: '#/components/schemas/BodyView'
+          $ref: "#/components/schemas/BodyView"
     ErrorDetail:
       type: object
       properties:
@@ -843,4 +858,4 @@ components:
             details:
               type: array
               items:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: "#/components/schemas/ErrorDetail"

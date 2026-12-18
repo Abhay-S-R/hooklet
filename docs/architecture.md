@@ -19,41 +19,41 @@ This document describes **how the system is built**: the technology choices, the
 
 ### 2.1 Core (MERN + realtime)
 
-| Layer | Choice | Why this choice |
-|---|---|---|
-| Database | **MongoDB** (Atlas in production, Docker locally) | Flexible documents suit variable request data; TTL indexes give automatic expiry |
-| ODM | **Mongoose 9** | Schemas, validation hooks, index declaration, convenient queries |
-| Server runtime | **Node.js** (current LTS) | Event loop suits I/O-bound work (DB waits, many open sockets) |
-| Web framework | **Express 5** | Mature middleware model; Express 5 forwards rejected promises from async handlers to the error middleware |
-| Realtime | **Socket.IO 4** | Rooms, automatic reconnection, handshake auth hooks, fallback transport |
-| Frontend | **React 18/19** + **Vite** | Component model, fast dev server, simple production build |
-| Routing (client) | **React Router 7** | Standard SPA routing, protected routes |
+| Layer            | Choice                                            | Why this choice                                                                                           |
+| ---------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Database         | **MongoDB** (Atlas in production, Docker locally) | Flexible documents suit variable request data; TTL indexes give automatic expiry                          |
+| ODM              | **Mongoose 9**                                    | Schemas, validation hooks, index declaration, convenient queries                                          |
+| Server runtime   | **Node.js** (current LTS)                         | Event loop suits I/O-bound work (DB waits, many open sockets)                                             |
+| Web framework    | **Express 5**                                     | Mature middleware model; Express 5 forwards rejected promises from async handlers to the error middleware |
+| Realtime         | **Socket.IO 4**                                   | Rooms, automatic reconnection, handshake auth hooks, fallback transport                                   |
+| Frontend         | **React 18/19** + **Vite**                        | Component model, fast dev server, simple production build                                                 |
+| Routing (client) | **React Router 7**                                | Standard SPA routing, protected routes                                                                    |
 
 ### 2.2 Supporting libraries
 
-| Concern | Choice | Notes |
-|---|---|---|
-| Validation | **Zod** | One schema gives runtime validation and clear field-level errors |
-| Password hashing | **bcryptjs** | Pure JS, so no native build issues on hosting platforms. Trade-off: slower than native `bcrypt` and runs on the main thread, which is fine at this scale |
-| Auth tokens | **jsonwebtoken** (HS256) | Stateless verification, reusable for the socket handshake |
-| Security headers | **helmet** | Sensible defaults |
-| Rate limiting | **express-rate-limit** (memory store) | Per-token capture limit, per-IP auth limit |
-| Config | **dotenv** + Zod-validated `config/env.js` | Fail fast on missing or invalid env vars |
-| Logging | **morgan** | Request logs. Never log bodies or `Authorization` headers |
-| Styling | **Tailwind CSS** | Fast to build a clean UI with little custom CSS |
-| HTTP client (browser) | native **fetch** wrapper | One small module, no extra dependency |
+| Concern               | Choice                                     | Notes                                                                                                                                                    |
+| --------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Validation            | **Zod**                                    | One schema gives runtime validation and clear field-level errors                                                                                         |
+| Password hashing      | **bcryptjs**                               | Pure JS, so no native build issues on hosting platforms. Trade-off: slower than native `bcrypt` and runs on the main thread, which is fine at this scale |
+| Auth tokens           | **jsonwebtoken** (HS256)                   | Stateless verification, reusable for the socket handshake                                                                                                |
+| Security headers      | **helmet**                                 | Sensible defaults                                                                                                                                        |
+| Rate limiting         | **express-rate-limit** (memory store)      | Per-token capture limit, per-IP auth limit                                                                                                               |
+| Config                | **dotenv** + Zod-validated `config/env.js` | Fail fast on missing or invalid env vars                                                                                                                 |
+| Logging               | **morgan**                                 | Request logs. Never log bodies or `Authorization` headers                                                                                                |
+| Styling               | **Tailwind CSS**                           | Fast to build a clean UI with little custom CSS                                                                                                          |
+| HTTP client (browser) | native **fetch** wrapper                   | One small module, no extra dependency                                                                                                                    |
 
 ### 2.3 Tooling and quality
 
-| Concern | Choice |
-|---|---|
-| Server tests | **Vitest** + **Supertest** + **mongodb-memory-server** + **socket.io-client** |
-| Client tests | **Vitest** + **React Testing Library** (Vite-native) |
-| Lint and format | **ESLint** + **Prettier** |
-| Local services | **Docker Compose** (MongoDB) |
-| CI | **GitHub Actions** (install, lint, test) |
-| Dev server | Node.js `--watch`; Vite dev server |
-| Commit style | Conventional Commits |
+| Concern         | Choice                                                                        |
+| --------------- | ----------------------------------------------------------------------------- |
+| Server tests    | **Vitest** + **Supertest** + **mongodb-memory-server** + **socket.io-client** |
+| Client tests    | **Vitest** + **React Testing Library** (Vite-native)                          |
+| Lint and format | **ESLint** + **Prettier**                                                     |
+| Local services  | **Docker Compose** (MongoDB)                                                  |
+| CI              | **GitHub Actions** (install, lint, test)                                      |
+| Dev server      | Node.js `--watch`; Vite dev server                                            |
+| Commit style    | Conventional Commits                                                          |
 
 ### 2.4 Stack decisions worth knowing
 
@@ -86,12 +86,12 @@ flowchart LR
 
 ### 3.2 Two doors, two different rulebooks
 
-| | Public door | Private door |
-|---|---|---|
-| Routes | `ALL /hook/:token` | `/api/*`, Socket.IO |
-| Callers | Anything on the internet | Authenticated dashboard users |
-| Protection | Unguessable token, size limit, rate limit | JWT, ownership checks, validation |
-| Policy on odd input | **Accept and record** (a malformed payload is the thing being debugged) | **Reject** with a clear error |
+|                     | Public door                                                             | Private door                      |
+| ------------------- | ----------------------------------------------------------------------- | --------------------------------- |
+| Routes              | `ALL /hook/:token`                                                      | `/api/*`, Socket.IO               |
+| Callers             | Anything on the internet                                                | Authenticated dashboard users     |
+| Protection          | Unguessable token, size limit, rate limit                               | JWT, ownership checks, validation |
+| Policy on odd input | **Accept and record** (a malformed payload is the thing being debugged) | **Reject** with a clear error     |
 
 Every structural decision below follows from keeping these two doors separate.
 
@@ -141,6 +141,7 @@ app.use(errorHandler);    // always last
 ```
 
 Why the order matters:
+
 - A request body is a stream that can be read once. If `express.json()` ran first on `/hook/...`, malformed JSON would produce a `400` and the capture handler would never see the request.
 - The SPA fallback must come after API and hook routes, or `GET /api/typo` would return `index.html`.
 - Express 5 changed wildcard syntax (wildcards must be named, e.g. `/{*splat}`). Check the installed version's docs when writing the fallback.
@@ -183,6 +184,7 @@ Step by step:
 8. **Respond** `200 { received: true, id }`.
 
 Notes:
+
 - `body-parser`'s raw parser decompresses `gzip`/`deflate` bodies by default, so compressed bodies are stored decompressed. The original `Content-Encoding` header is still preserved in `headers`.
 - Browsers calling the capture URL cross-origin would need CORS headers. This is **not** enabled (see limitations).
 
@@ -191,17 +193,18 @@ Notes:
 - **List endpoint returns summaries:** id, method, url, contentType, size, receivedAt, and a short `bodyPreview`. Full bodies are returned only by the detail endpoint, which keeps list responses small.
 - **Detail endpoint computes a `bodyView`** on the server, in one tested place:
 
-| Condition | `bodyView.kind` |
-|---|---|
-| Empty body | `empty` |
-| `bodyEncoding` is `base64` | `binary` |
-| Content type contains `json` and parse succeeds | `json` (with `value`) |
-| Content type contains `json` and parse fails | `unparseable` (with `error`) |
-| `application/x-www-form-urlencoded` | `form` (ordered list of `{name, value}`) |
-| `multipart/*` | `multipart` (raw only) |
-| Anything else | `text` |
+| Condition                                       | `bodyView.kind`                          |
+| ----------------------------------------------- | ---------------------------------------- |
+| Empty body                                      | `empty`                                  |
+| `bodyEncoding` is `base64`                      | `binary`                                 |
+| Content type contains `json` and parse succeeds | `json` (with `value`)                    |
+| Content type contains `json` and parse fails    | `unparseable` (with `error`)             |
+| `application/x-www-form-urlencoded`             | `form` (ordered list of `{name, value}`) |
+| `multipart/*`                                   | `multipart` (raw only)                   |
+| Anything else                                   | `text`                                   |
 
 No content sniffing: the sender's declared content type decides.
+
 - **Query params** are parsed from the stored `url` with `URLSearchParams` at read time, preserving duplicates and order.
 - **Cursor pagination:** results sorted by `(receivedAt desc, _id desc)`. The cursor is an opaque base64 of `{receivedAt, _id}`. The next page query is `receivedAt < t OR (receivedAt = t AND _id < id)`. New arrivals never shift pages, unlike `skip`/`limit`.
 - **Filters** are built into one query object: `method $in`, `receivedAt $gte/$lte`, and text search as a case-insensitive regex over `url`, `body` (utf8 only) and header values. The user's text is passed through `escapeRegExp` first.
@@ -227,16 +230,16 @@ One `AppError(status, code, message, details?)` class for expected failures. The
 { "error": { "code": "VALIDATION_ERROR", "message": "Invalid input", "details": [ ... ] } }
 ```
 
-| Source | Mapped to |
-|---|---|
-| `ZodError` | `400 VALIDATION_ERROR` with per-field details |
-| Mongoose `CastError` (bad ObjectId) | `400 INVALID_ID` |
-| Mongo duplicate key (`11000`) | `409 CONFLICT` |
-| body-parser `entity.too.large` | `413 PAYLOAD_TOO_LARGE` |
-| body-parser `entity.parse.failed` (management API only) | `400 INVALID_JSON` |
-| `JsonWebTokenError` / `TokenExpiredError` | `401 UNAUTHORIZED` |
-| `AppError` | its own status and code |
-| Anything else | `500 INTERNAL_ERROR`, generic message, details logged server-side only |
+| Source                                                  | Mapped to                                                              |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `ZodError`                                              | `400 VALIDATION_ERROR` with per-field details                          |
+| Mongoose `CastError` (bad ObjectId)                     | `400 INVALID_ID`                                                       |
+| Mongo duplicate key (`11000`)                           | `409 CONFLICT`                                                         |
+| body-parser `entity.too.large`                          | `413 PAYLOAD_TOO_LARGE`                                                |
+| body-parser `entity.parse.failed` (management API only) | `400 INVALID_JSON`                                                     |
+| `JsonWebTokenError` / `TokenExpiredError`               | `401 UNAUTHORIZED`                                                     |
+| `AppError`                                              | its own status and code                                                |
+| Anything else                                           | `500 INTERNAL_ERROR`, generic message, details logged server-side only |
 
 Operational errors (bad input, not found) are expected and get clean messages. Programmer errors (bugs) are logged in full and never leak details to the client.
 
@@ -290,53 +293,56 @@ erDiagram
 ### 5.2 Field rules
 
 **User**
-| Field | Rules |
-|---|---|
-| `email` | string, trimmed, lowercased, unique index |
+
+| Field          | Rules                                                  |
+| -------------- | ------------------------------------------------------ |
+| `email`        | string, trimmed, lowercased, unique index              |
 | `passwordHash` | string, `select: false` so it never loads accidentally |
 
 **Endpoint**
-| Field | Rules |
-|---|---|
-| `owner` | ref `User`, required |
-| `name` | string, 1–60 chars |
-| `token` | string, unique index, 16 random bytes as base64url (`crypto.randomBytes`) |
-| `lastRequestAt` | date, nullable |
+
+| Field           | Rules                                                                     |
+| --------------- | ------------------------------------------------------------------------- |
+| `owner`         | ref `User`, required                                                      |
+| `name`          | string, 1–60 chars                                                        |
+| `token`         | string, unique index, 16 random bytes as base64url (`crypto.randomBytes`) |
+| `lastRequestAt` | date, nullable                                                            |
 
 **CapturedRequest**
-| Field | Rules |
-|---|---|
-| `endpoint` | ref `Endpoint`, required |
-| `method` | string |
-| `url` | string: path plus raw query string, as received |
-| `headers` | `[{ name, value }]` with `_id: false`, order and duplicates preserved |
-| `body` | string, default `''` |
-| `bodyEncoding` | enum `utf8` \| `base64` |
-| `contentType` | string (may be empty) |
-| `size` | number, byte length of the raw body |
-| `ip` | string |
-| `receivedAt` | date, default now |
+
+| Field          | Rules                                                                 |
+| -------------- | --------------------------------------------------------------------- |
+| `endpoint`     | ref `Endpoint`, required                                              |
+| `method`       | string                                                                |
+| `url`          | string: path plus raw query string, as received                       |
+| `headers`      | `[{ name, value }]` with `_id: false`, order and duplicates preserved |
+| `body`         | string, default `''`                                                  |
+| `bodyEncoding` | enum `utf8` \| `base64`                                               |
+| `contentType`  | string (may be empty)                                                 |
+| `size`         | number, byte length of the raw body                                   |
+| `ip`           | string                                                                |
+| `receivedAt`   | date, default now                                                     |
 
 ### 5.3 Indexes
 
-| Index | Purpose |
-|---|---|
-| `Endpoint.token` unique | Capture lookup; guarantees no duplicate tokens even under races |
-| `Endpoint {owner: 1, createdAt: -1}` | List a user's endpoints |
-| `CapturedRequest {endpoint: 1, receivedAt: -1, _id: -1}` | Per-endpoint newest-first listing and cursor pagination |
-| `CapturedRequest.receivedAt` TTL (`RETENTION_DAYS`) | Automatic cleanup |
+| Index                                                    | Purpose                                                         |
+| -------------------------------------------------------- | --------------------------------------------------------------- |
+| `Endpoint.token` unique                                  | Capture lookup; guarantees no duplicate tokens even under races |
+| `Endpoint {owner: 1, createdAt: -1}`                     | List a user's endpoints                                         |
+| `CapturedRequest {endpoint: 1, receivedAt: -1, _id: -1}` | Per-endpoint newest-first listing and cursor pagination         |
+| `CapturedRequest.receivedAt` TTL (`RETENTION_DAYS`)      | Automatic cleanup                                               |
 
 Gotchas: the TTL monitor runs roughly every 60 seconds, so expiry is approximate. A TTL index's expiry value is fixed when the index is created, so changing `RETENTION_DAYS` later requires updating the index (e.g. `collMod`), not just the env var.
 
 ### 5.4 Modelling decisions
 
-| Decision | Reason |
-|---|---|
-| Requests in their own collection, not an array on `Endpoint` | Unbounded growth, 16 MB document limit, and you couldn't index, paginate, filter or expire individual requests |
-| Store the **raw body string**, parse on read | Capture can't fail from a parse error; sender's exact bytes are preserved; avoids MongoDB field-name problems for payloads with keys like `$set` or `a.b`. Behavior depends on driver and server version, so confirm with a test |
-| Headers as an array of pairs | Preserves order and duplicate headers; unusual header names never become field names |
-| Counts computed on read, not stored | TTL expiry and pruning delete documents without running app code, so a stored counter would drift |
-| `lastRequestAt` stored on `Endpoint` | Cheap to maintain and acceptable if slightly stale |
+| Decision                                                     | Reason                                                                                                                                                                                                                           |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Requests in their own collection, not an array on `Endpoint` | Unbounded growth, 16 MB document limit, and you couldn't index, paginate, filter or expire individual requests                                                                                                                   |
+| Store the **raw body string**, parse on read                 | Capture can't fail from a parse error; sender's exact bytes are preserved; avoids MongoDB field-name problems for payloads with keys like `$set` or `a.b`. Behavior depends on driver and server version, so confirm with a test |
+| Headers as an array of pairs                                 | Preserves order and duplicate headers; unusual header names never become field names                                                                                                                                             |
+| Counts computed on read, not stored                          | TTL expiry and pruning delete documents without running app code, so a stored counter would drift                                                                                                                                |
+| `lastRequestAt` stored on `Endpoint`                         | Cheap to maintain and acceptable if slightly stale                                                                                                                                                                               |
 
 ### 5.5 Retention and caps
 
@@ -352,27 +358,27 @@ Base URL: same origin as the client. All JSON. Errors use the shape in section 4
 
 ### 6.1 Public capture
 
-| Method | Path | Auth | Success | Errors |
-|---|---|---|---|---|
-| ANY | `/hook/:token` | none | `200 { received: true, id }` | `404` unknown token, `413` too large, `429` rate limited, `500` storage failure |
+| Method | Path           | Auth | Success                      | Errors                                                                          |
+| ------ | -------------- | ---- | ---------------------------- | ------------------------------------------------------------------------------- |
+| ANY    | `/hook/:token` | none | `200 { received: true, id }` | `404` unknown token, `413` too large, `429` rate limited, `500` storage failure |
 
 ### 6.2 Management API
 
-| Method | Path | Auth | Body / query | Success |
-|---|---|---|---|---|
-| POST | `/api/auth/register` | none | `{ email, password }` | `201 { token, user }` |
-| POST | `/api/auth/login` | none | `{ email, password }` | `200 { token, user }` |
-| GET | `/api/auth/me` | JWT | none | `200 { user }` |
-| GET | `/api/health` | none | none | `200 { status, db }` |
-| POST | `/api/endpoints` | JWT | `{ name }` | `201 { endpoint }` |
-| GET | `/api/endpoints` | JWT | none | `200 { endpoints }` |
-| GET | `/api/endpoints/:id` | JWT | none | `200 { endpoint }` |
-| PATCH | `/api/endpoints/:id` | JWT | `{ name }` | `200 { endpoint }` |
-| DELETE | `/api/endpoints/:id` | JWT | none | `204` |
-| GET | `/api/endpoints/:id/requests` | JWT | `limit`, `cursor`, `method`, `from`, `to`, `q` | `200 { requests, nextCursor }` |
-| GET | `/api/endpoints/:id/requests/:requestId` | JWT | none | `200 { request }` |
-| DELETE | `/api/endpoints/:id/requests` | JWT | none | `204` (clear history) |
-| DELETE | `/api/endpoints/:id/requests/:requestId` | JWT | none | `204` |
+| Method | Path                                     | Auth | Body / query                                   | Success                        |
+| ------ | ---------------------------------------- | ---- | ---------------------------------------------- | ------------------------------ |
+| POST   | `/api/auth/register`                     | none | `{ email, password }`                          | `201 { token, user }`          |
+| POST   | `/api/auth/login`                        | none | `{ email, password }`                          | `200 { token, user }`          |
+| GET    | `/api/auth/me`                           | JWT  | none                                           | `200 { user }`                 |
+| GET    | `/api/health`                            | none | none                                           | `200 { status, db }`           |
+| POST   | `/api/endpoints`                         | JWT  | `{ name }`                                     | `201 { endpoint }`             |
+| GET    | `/api/endpoints`                         | JWT  | none                                           | `200 { endpoints }`            |
+| GET    | `/api/endpoints/:id`                     | JWT  | none                                           | `200 { endpoint }`             |
+| PATCH  | `/api/endpoints/:id`                     | JWT  | `{ name }`                                     | `200 { endpoint }`             |
+| DELETE | `/api/endpoints/:id`                     | JWT  | none                                           | `204`                          |
+| GET    | `/api/endpoints/:id/requests`            | JWT  | `limit`, `cursor`, `method`, `from`, `to`, `q` | `200 { requests, nextCursor }` |
+| GET    | `/api/endpoints/:id/requests/:requestId` | JWT  | none                                           | `200 { request }`              |
+| DELETE | `/api/endpoints/:id/requests`            | JWT  | none                                           | `204` (clear history)          |
+| DELETE | `/api/endpoints/:id/requests/:requestId` | JWT  | none                                           | `204`                          |
 
 Common errors: `400` validation or bad ID, `401` missing or invalid token, `404` not found **or not yours**, `409` duplicate email, `429` rate limited.
 
@@ -434,14 +440,14 @@ Hardening: set a small `maxHttpBufferSize` (clients send tiny messages), and ign
 
 ### 7.2 Events
 
-| Direction | Event | Payload | Trigger |
-|---|---|---|---|
-| client → server | `endpoint:join` | `endpointId`, ack | Viewing an endpoint |
-| client → server | `endpoint:leave` | `endpointId` | Leaving the view |
-| server → client | `request:new` | request summary | Capture saved |
-| server → client | `request:deleted` | `{ endpointId, requestId }` | Single delete |
-| server → client | `request:cleared` | `{ endpointId }` | History cleared |
-| server → client | `endpoint:deleted` | `{ endpointId }` | Endpoint removed (then sockets are removed from the room) |
+| Direction       | Event              | Payload                     | Trigger                                                   |
+| --------------- | ------------------ | --------------------------- | --------------------------------------------------------- |
+| client → server | `endpoint:join`    | `endpointId`, ack           | Viewing an endpoint                                       |
+| client → server | `endpoint:leave`   | `endpointId`                | Leaving the view                                          |
+| server → client | `request:new`      | request summary             | Capture saved                                             |
+| server → client | `request:deleted`  | `{ endpointId, requestId }` | Single delete                                             |
+| server → client | `request:cleared`  | `{ endpointId }`            | History cleared                                           |
+| server → client | `endpoint:deleted` | `{ endpointId }`            | Endpoint removed (then sockets are removed from the room) |
 
 ### 7.3 Client-side behavior (the parts that bite)
 
@@ -457,11 +463,11 @@ Hardening: set a small `maxHttpBufferSize` (clients send tiny messages), and ign
 
 ### 8.1 Pages and routes
 
-| Route | Page | Access |
-|---|---|---|
-| `/login`, `/register` | Auth forms | public |
-| `/` | Dashboard: endpoint list, create form | protected |
-| `/endpoints/:id` | Request feed, detail panel, filters | protected |
+| Route                 | Page                                  | Access    |
+| --------------------- | ------------------------------------- | --------- |
+| `/login`, `/register` | Auth forms                            | public    |
+| `/`                   | Dashboard: endpoint list, create form | protected |
+| `/endpoints/:id`      | Request feed, detail panel, filters   | protected |
 
 A `ProtectedRoute` redirects to `/login` when there is no valid session.
 
@@ -491,16 +497,16 @@ client/src/
 
 ## 9. Feature-to-Component Map
 
-| Feature | Server | Client |
-|---|---|---|
-| F1 Auth | `auth.routes/controller/service`, `User`, `requireAuth`, `authLimiter` | `AuthContext`, Login/Register pages, `ProtectedRoute` |
-| F2 Endpoints | `endpoints.routes/controller/service`, `Endpoint`, `token.service` | `useEndpoints`, `EndpointCard`, `CreateEndpointForm` |
-| F3 Capture | `capture.routes/controller/service`, `body.service`, `captureLimiter`, `CapturedRequest` | (none; this is the public door) |
-| F4 Inspector | `request.service` (list, detail, `bodyView`), cursor utils | `RequestList`, `RequestDetail`, `BodyViewer`, `HeadersTable` |
-| F5 Live updates | `realtime.js`, `sockets/` (handshake, join) | `useSocket`, `ConnectionBadge`, merge logic in `useEndpointRequests` |
-| F6 Filters | `request.service` query builder, `escapeRegExp` | `FilterBar` |
-| F7 Clear/Delete | `request.service`, emit `request:cleared/deleted` | `ConfirmDialog` |
-| F8 Validation/errors | `schemas/`, `validate`, `errorHandler`, `notFound` | API client error handling, `Toast` |
+| Feature              | Server                                                                                   | Client                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| F1 Auth              | `auth.routes/controller/service`, `User`, `requireAuth`, `authLimiter`                   | `AuthContext`, Login/Register pages, `ProtectedRoute`                |
+| F2 Endpoints         | `endpoints.routes/controller/service`, `Endpoint`, `token.service`                       | `useEndpoints`, `EndpointCard`, `CreateEndpointForm`                 |
+| F3 Capture           | `capture.routes/controller/service`, `body.service`, `captureLimiter`, `CapturedRequest` | (none; this is the public door)                                      |
+| F4 Inspector         | `request.service` (list, detail, `bodyView`), cursor utils                               | `RequestList`, `RequestDetail`, `BodyViewer`, `HeadersTable`         |
+| F5 Live updates      | `realtime.js`, `sockets/` (handshake, join)                                              | `useSocket`, `ConnectionBadge`, merge logic in `useEndpointRequests` |
+| F6 Filters           | `request.service` query builder, `escapeRegExp`                                          | `FilterBar`                                                          |
+| F7 Clear/Delete      | `request.service`, emit `request:cleared/deleted`                                        | `ConfirmDialog`                                                      |
+| F8 Validation/errors | `schemas/`, `validate`, `errorHandler`, `notFound`                                       | API client error handling, `Toast`                                   |
 
 ---
 
@@ -518,35 +524,35 @@ flowchart LR
 
 ### 10.2 Controls
 
-| Threat | Defense | Where |
-|---|---|---|
-| Broken authorization (IDOR) | Owner filter on every query; `404` not `403`; same check for socket room joins | `endpoint.service.getOwned` |
-| Stored XSS via payloads | React text rendering; no raw HTML injection | `BodyViewer` |
-| NoSQL injection | Zod type checks; escaped regex; Mongoose | `schemas/`, `escapeRegExp` |
-| Credential stuffing / brute force | Per-IP limit on auth routes; bcrypt cost | `authLimiter`, `auth.service` |
-| Flooding / storage abuse | 1 MB body cap, per-token rate limit, per-endpoint retention cap, per-user endpoint cap, TTL | `captureLimiter`, `capture.service` |
-| Token guessing | 128-bit random tokens | `token.service` |
-| Secret leakage | Env vars only, `.env.example`, startup validation; password hash `select: false`; logs exclude bodies and auth headers | `config/env.js` |
-| Clickjacking / sniffing headers | `helmet` | `app.js` |
+| Threat                            | Defense                                                                                                                | Where                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Broken authorization (IDOR)       | Owner filter on every query; `404` not `403`; same check for socket room joins                                         | `endpoint.service.getOwned`         |
+| Stored XSS via payloads           | React text rendering; no raw HTML injection                                                                            | `BodyViewer`                        |
+| NoSQL injection                   | Zod type checks; escaped regex; Mongoose                                                                               | `schemas/`, `escapeRegExp`          |
+| Credential stuffing / brute force | Per-IP limit on auth routes; bcrypt cost                                                                               | `authLimiter`, `auth.service`       |
+| Flooding / storage abuse          | 1 MB body cap, per-token rate limit, per-endpoint retention cap, per-user endpoint cap, TTL                            | `captureLimiter`, `capture.service` |
+| Token guessing                    | 128-bit random tokens                                                                                                  | `token.service`                     |
+| Secret leakage                    | Env vars only, `.env.example`, startup validation; password hash `select: false`; logs exclude bodies and auth headers | `config/env.js`                     |
+| Clickjacking / sniffing headers   | `helmet`                                                                                                               | `app.js`                            |
 
 ---
 
 ## 11. Configuration
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `NODE_ENV` | `development` | Behavior switches (stack traces, static serving) |
-| `PORT` | `5000` | HTTP port |
-| `MONGO_URI` | required | MongoDB connection string |
-| `JWT_SECRET` | required, ≥32 chars | JWT signing key |
-| `JWT_EXPIRES_IN` | `1d` | Token lifetime |
-| `PUBLIC_BASE_URL` | derived from request | Base for generated webhook URLs |
-| `CLIENT_URL` | unset | Enables CORS only if the client is hosted separately |
-| `MAX_BODY_BYTES` | `1048576` | Capture body limit |
-| `MAX_ENDPOINTS_PER_USER` | `10` | Endpoint cap |
-| `MAX_REQUESTS_PER_ENDPOINT` | `200` | Retention cap |
-| `RETENTION_DAYS` | `7` | TTL window |
-| `CAPTURE_RATE_LIMIT_PER_MIN` | `120` | Per-token limit |
+| Variable                     | Default              | Purpose                                              |
+| ---------------------------- | -------------------- | ---------------------------------------------------- |
+| `NODE_ENV`                   | `development`        | Behavior switches (stack traces, static serving)     |
+| `PORT`                       | `5000`               | HTTP port                                            |
+| `MONGO_URI`                  | required             | MongoDB connection string                            |
+| `JWT_SECRET`                 | required, ≥32 chars  | JWT signing key                                      |
+| `JWT_EXPIRES_IN`             | `1d`                 | Token lifetime                                       |
+| `PUBLIC_BASE_URL`            | derived from request | Base for generated webhook URLs                      |
+| `CLIENT_URL`                 | unset                | Enables CORS only if the client is hosted separately |
+| `MAX_BODY_BYTES`             | `1048576`            | Capture body limit                                   |
+| `MAX_ENDPOINTS_PER_USER`     | `10`                 | Endpoint cap                                         |
+| `MAX_REQUESTS_PER_ENDPOINT`  | `200`                | Retention cap                                        |
+| `RETENTION_DAYS`             | `7`                  | TTL window                                           |
+| `CAPTURE_RATE_LIMIT_PER_MIN` | `120`                | Per-token limit                                      |
 
 `config/env.js` validates these with Zod at startup and exits with a readable error if anything is missing or invalid.
 
@@ -554,15 +560,16 @@ flowchart LR
 
 ## 12. Testing Architecture
 
-| Layer | Tools | Scope |
-|---|---|---|
-| Unit | Vitest | `decodeBody`, `bodyView` builder, filter-query builder, `escapeRegExp`, cursor encode/decode, token generation |
+| Layer           | Tools                                      | Scope                                                                                                                                  |
+| --------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit            | Vitest                                     | `decodeBody`, `bodyView` builder, filter-query builder, `escapeRegExp`, cursor encode/decode, token generation                         |
 | API integration | Vitest + Supertest + mongodb-memory-server | Every route: success, validation failure, auth failure, ownership failure. Assertions check the response **and** query the DB directly |
-| Socket | Vitest + socket.io-client | Handshake rejection, room ownership, event on capture, cleared/deleted events, reconnect behavior |
-| Client | Vitest + React Testing Library | Request list, body viewer (including an XSS-string test), filter bar |
-| Manual E2E | cURL / Postman | Pre-submission checklist; one real third-party payload through the deployed instance |
+| Socket          | Vitest + socket.io-client                  | Handshake rejection, room ownership, event on capture, cleared/deleted events, reconnect behavior                                      |
+| Client          | Vitest + React Testing Library             | Request list, body viewer (including an XSS-string test), filter bar                                                                   |
+| Manual E2E      | cURL / Postman                             | Pre-submission checklist; one real third-party payload through the deployed instance                                                   |
 
 Conventions:
+
 - Each test file gets a clean database (drop collections in `beforeEach`).
 - `mongodb-memory-server` downloads a `mongod` binary on first run, so cache it in CI.
 - Tests that matter most are the adversarial ones: malformed JSON capture, `$set` / dotted keys, 1.5 MB body (assert **zero** documents created), cross-user access on every route, unauthenticated socket, search text like `a.b(`, bodyless `GET`.
@@ -624,24 +631,25 @@ Conventions:
 
 ## 15. Key Architecture Decisions
 
-| # | Decision | Why | Trade-off accepted |
-|---|---|---|---|
-| 1 | One catch-all route `/hook/:token` with DB lookup | Express can't cleanly unregister routes at runtime; routes would vanish on restart | One extra DB read per capture |
-| 2 | Raw body stored, parsed on read | Capture never fails on bad input; exact bytes preserved; avoids Mongo key restrictions | Parse cost on every detail read; search runs on raw text |
-| 3 | Requests in a separate collection | Unbounded growth; need to index, filter, paginate, expire | Counts need a query rather than a field |
-| 4 | Cursor pagination | Stable under live inserts; no growing `skip` cost | No "jump to page N" |
-| 5 | Same-origin deployment (proxy in dev, static in prod) | No CORS surface; simpler config and sockets | Client and server deploy together |
-| 6 | Handshake JWT + per-room ownership check | Authentication once, authorization per resource | Socket outlives JWT expiry |
-| 7 | Side effects can't fail a capture | Provider gets a clean `200` once data is safely stored | Occasional missed live event or stale `lastRequestAt` |
-| 8 | JWT in `localStorage` | Simplest approach that works with the socket handshake | XSS exposure (mitigated by React escaping, no raw HTML) |
-| 9 | Server in CommonJS with Vitest | One maintained test runner covers server and client | Vitest is primarily associated with Vite projects |
-| 10 | Context + custom hooks, no Redux/React Query | Only two data flows; custom merging of live and paged data | Hand-written fetch/cursor logic |
+| #   | Decision                                              | Why                                                                                    | Trade-off accepted                                       |
+| --- | ----------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 1   | One catch-all route `/hook/:token` with DB lookup     | Express can't cleanly unregister routes at runtime; routes would vanish on restart     | One extra DB read per capture                            |
+| 2   | Raw body stored, parsed on read                       | Capture never fails on bad input; exact bytes preserved; avoids Mongo key restrictions | Parse cost on every detail read; search runs on raw text |
+| 3   | Requests in a separate collection                     | Unbounded growth; need to index, filter, paginate, expire                              | Counts need a query rather than a field                  |
+| 4   | Cursor pagination                                     | Stable under live inserts; no growing `skip` cost                                      | No "jump to page N"                                      |
+| 5   | Same-origin deployment (proxy in dev, static in prod) | No CORS surface; simpler config and sockets                                            | Client and server deploy together                        |
+| 6   | Handshake JWT + per-room ownership check              | Authentication once, authorization per resource                                        | Socket outlives JWT expiry                               |
+| 7   | Side effects can't fail a capture                     | Provider gets a clean `200` once data is safely stored                                 | Occasional missed live event or stale `lastRequestAt`    |
+| 8   | JWT in `localStorage`                                 | Simplest approach that works with the socket handshake                                 | XSS exposure (mitigated by React escaping, no raw HTML)  |
+| 9   | Server in CommonJS with Vitest                        | One maintained test runner covers server and client                                    | Vitest is primarily associated with Vite projects        |
+| 10  | Context + custom hooks, no Redux/React Query          | Only two data flows; custom merging of live and paged data                             | Hand-written fetch/cursor logic                          |
 
 ---
 
 ## 16. Known Limitations and Scaling Notes
 
 **Limitations (carry into the README):**
+
 - Capture URLs are secret-by-obscurity: anyone with the URL can post to it.
 - Captured headers, including `Authorization`, are stored in plaintext.
 - JWT in `localStorage`; no refresh tokens; sockets are authorized only at handshake.
@@ -654,6 +662,7 @@ Conventions:
 - No email verification or password reset.
 
 **What would change at larger scale:**
+
 - Multiple server instances need the **Socket.IO Redis adapter** and a **Redis-backed rate-limit store**.
 - High capture volume would call for a queue between capture and persistence.
 - Large bodies would move to object storage with a pointer in the document.

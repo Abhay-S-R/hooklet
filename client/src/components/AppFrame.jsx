@@ -14,12 +14,14 @@ export default function AppFrame({ children, compact = false }) {
     <div className="app-frame">
       <header className="topbar">
         <Link className="brand" to="/" aria-label="Hooklet home">
-          <span className="brand-mark" aria-hidden="true">H</span>
+          <span className="brand-mark" aria-hidden="true">
+            H
+          </span>
           <span>hooklet</span>
         </Link>
         <div className="topbar-account">
           {!compact && user?.email && <span className="account-email">{user.email}</span>}
-          <button className="button button-quiet button-small" onClick={signOut}>
+          <button type="button" className="button button-quiet button-small" onClick={signOut}>
             Sign out
           </button>
         </div>

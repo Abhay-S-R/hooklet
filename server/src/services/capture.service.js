@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const Endpoint = require('../models/Endpoint');
 const CapturedRequest = require('../models/CapturedRequest');
 const AppError = require('../utils/AppError');
@@ -26,8 +25,7 @@ function summary(request) {
     contentType: request.contentType,
     size: request.size,
     receivedAt: request.receivedAt,
-    bodyPreview:
-      request.bodyEncoding === 'utf8' ? request.body.slice(0, 160) : '[binary body]',
+    bodyPreview: request.bodyEncoding === 'utf8' ? request.body.slice(0, 160) : '[binary body]',
   };
 }
 
@@ -80,9 +78,7 @@ async function capture({ token, method, url, rawHeaders, body, ip, receivedAt = 
     receivedAt,
   });
 
-  await runBestEffort('activity update', () =>
-    updateEndpointActivity(endpoint._id, receivedAt),
-  );
+  await runBestEffort('activity update', () => updateEndpointActivity(endpoint._id, receivedAt));
   await runBestEffort('retention pruning', () => pruneOldRequests(endpoint._id));
   await runBestEffort('realtime notification', () =>
     realtime.emitToEndpoint(endpoint._id.toString(), 'request:new', summary(saved)),

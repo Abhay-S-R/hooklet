@@ -31,7 +31,9 @@ vi.mock('./api/requests', () => requestMocks);
 vi.mock('socket.io-client', () => ({
   io: () => ({
     on() {},
-    emit(event, _endpointId, acknowledge) { if (event === 'endpoint:join') acknowledge?.({ ok: true }); },
+    emit(event, _endpointId, acknowledge) {
+      if (event === 'endpoint:join') acknowledge?.({ ok: true });
+    },
     connect() {},
     disconnect() {},
   }),
@@ -48,7 +50,9 @@ const endpoint = {
 function renderApp(path = '/') {
   return render(
     <AuthProvider>
-      <MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>
     </AuthProvider>,
   );
 }
@@ -58,13 +62,20 @@ beforeEach(() => {
   vi.resetAllMocks();
   authMocks.getCurrentUser.mockResolvedValue({ user: { id: 'user-1', email: 'dev@example.com' } });
   endpointMocks.listEndpoints.mockResolvedValue([endpoint]);
-  endpointMocks.createEndpoint.mockImplementation(async (_token, name) => ({ ...endpoint, id: '64b000000000000000000002', name }));
+  endpointMocks.createEndpoint.mockImplementation(async (_token, name) => ({
+    ...endpoint,
+    id: '64b000000000000000000002',
+    name,
+  }));
   endpointMocks.getEndpoint.mockImplementation(async (_token, id) => ({
     ...endpoint,
     id,
     name: id.endsWith('2') ? 'Orders staging' : endpoint.name,
   }));
-  endpointMocks.renameEndpoint.mockImplementation(async (_token, _id, name) => ({ ...endpoint, name }));
+  endpointMocks.renameEndpoint.mockImplementation(async (_token, _id, name) => ({
+    ...endpoint,
+    name,
+  }));
   endpointMocks.deleteEndpoint.mockResolvedValue(null);
   requestMocks.listRequests.mockResolvedValue({ requests: [], nextCursor: null });
   requestMocks.getRequest.mockResolvedValue(null);
@@ -82,7 +93,10 @@ describe('authentication and protected routing', () => {
 
   test('registers an account, persists the session, and opens the dashboard', async () => {
     const user = userEvent.setup();
-    authMocks.register.mockResolvedValue({ token: 'new-jwt', user: { id: 'user-2', email: 'new@example.com' } });
+    authMocks.register.mockResolvedValue({
+      token: 'new-jwt',
+      user: { id: 'user-2', email: 'new@example.com' },
+    });
     endpointMocks.listEndpoints.mockResolvedValue([]);
     renderApp('/register');
 
@@ -92,7 +106,10 @@ describe('authentication and protected routing', () => {
 
     expect(await screen.findByRole('heading', { name: 'Endpoint desk' })).toBeInTheDocument();
     expect(localStorage.getItem('hooklet.session')).toContain('new-jwt');
-    expect(authMocks.register).toHaveBeenCalledWith({ email: 'new@example.com', password: 'a-long-password' });
+    expect(authMocks.register).toHaveBeenCalledWith({
+      email: 'new@example.com',
+      password: 'a-long-password',
+    });
   });
 
   test('shows login errors without revealing or losing the form', async () => {
@@ -109,7 +126,10 @@ describe('authentication and protected routing', () => {
 
 describe('endpoint dashboard workflow', () => {
   beforeEach(() => {
-    localStorage.setItem('hooklet.session', JSON.stringify({ token: 'valid-jwt', user: { id: 'user-1', email: 'dev@example.com' } }));
+    localStorage.setItem(
+      'hooklet.session',
+      JSON.stringify({ token: 'valid-jwt', user: { id: 'user-1', email: 'dev@example.com' } }),
+    );
   });
 
   test('creates an endpoint and opens its request inspector', async () => {
@@ -119,7 +139,9 @@ describe('endpoint dashboard workflow', () => {
 
     await user.type(screen.getByLabelText('Endpoint name'), 'Orders staging');
     await user.click(screen.getByRole('button', { name: 'Create endpoint' }));
-    await waitFor(() => expect(endpointMocks.createEndpoint).toHaveBeenCalledWith('valid-jwt', 'Orders staging'));
+    await waitFor(() =>
+      expect(endpointMocks.createEndpoint).toHaveBeenCalledWith('valid-jwt', 'Orders staging'),
+    );
     expect(await screen.findByRole('heading', { name: 'Orders staging' })).toBeInTheDocument();
   });
 
@@ -133,11 +155,21 @@ describe('endpoint dashboard workflow', () => {
     await user.clear(renameInput);
     await user.type(renameInput, 'Payments production');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(endpointMocks.renameEndpoint).toHaveBeenCalledWith('valid-jwt', endpoint.id, 'Payments production'));
+    await waitFor(() =>
+      expect(endpointMocks.renameEndpoint).toHaveBeenCalledWith(
+        'valid-jwt',
+        endpoint.id,
+        'Payments production',
+      ),
+    );
 
     await user.click(within(card).getByRole('button', { name: 'Delete Payments production' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('permanently deletes its captured request history');
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'permanently deletes its captured request history',
+    );
     await user.click(screen.getByRole('button', { name: 'Delete endpoint' }));
-    await waitFor(() => expect(endpointMocks.deleteEndpoint).toHaveBeenCalledWith('valid-jwt', endpoint.id));
+    await waitFor(() =>
+      expect(endpointMocks.deleteEndpoint).toHaveBeenCalledWith('valid-jwt', endpoint.id),
+    );
   });
 });

@@ -27,20 +27,23 @@ export function useEndpointRequests(endpointId, filters) {
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
 
-  const refresh = useCallback(async ({ merge = false } = {}) => {
-    if (!token || !endpointId) return;
-    try {
-      const result = await listRequests(token, endpointId, filtersRef.current);
-      setRequests((current) => merge ? mergeUnique(result.requests, current) : result.requests);
-      setNextCursor(result.nextCursor);
-      setNewCount(0);
-      setError('');
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [token, endpointId]);
+  const refresh = useCallback(
+    async ({ merge = false } = {}) => {
+      if (!token || !endpointId) return;
+      try {
+        const result = await listRequests(token, endpointId, filtersRef.current);
+        setRequests((current) => (merge ? mergeUnique(result.requests, current) : result.requests));
+        setNextCursor(result.nextCursor);
+        setNewCount(0);
+        setError('');
+      } catch (requestError) {
+        setError(requestError.message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [token, endpointId],
+  );
 
   useEffect(() => {
     let active = true;
@@ -80,19 +83,25 @@ export function useEndpointRequests(endpointId, filters) {
     }
   }, [token, endpointId, nextCursor, loadingMore]);
 
-  const selectRequest = useCallback(async (requestId) => {
-    setDetailError('');
-    try {
-      setSelectedRequest(await getRequest(token, endpointId, requestId));
-    } catch (requestError) {
-      setDetailError(requestError.message);
-    }
-  }, [token, endpointId]);
+  const selectRequest = useCallback(
+    async (requestId) => {
+      setDetailError('');
+      try {
+        setSelectedRequest(await getRequest(token, endpointId, requestId));
+      } catch (requestError) {
+        setDetailError(requestError.message);
+      }
+    },
+    [token, endpointId],
+  );
 
   const onNew = useCallback((request) => {
     const currentFilters = filtersRef.current;
     const filtering = Boolean(
-      currentFilters.methods?.length || currentFilters.from || currentFilters.to || currentFilters.q?.trim(),
+      currentFilters.methods?.length ||
+        currentFilters.from ||
+        currentFilters.to ||
+        currentFilters.q?.trim(),
     );
     if (filtering) {
       setNewCount((count) => count + 1);
@@ -103,7 +112,7 @@ export function useEndpointRequests(endpointId, filters) {
 
   const onDeleted = useCallback(({ requestId }) => {
     setRequests((current) => current.filter((item) => item.id !== requestId));
-    setSelectedRequest((current) => current?.id === requestId ? null : current);
+    setSelectedRequest((current) => (current?.id === requestId ? null : current));
   }, []);
 
   const onCleared = useCallback(() => {
@@ -124,11 +133,14 @@ export function useEndpointRequests(endpointId, filters) {
     onReconnect: () => refresh({ merge: true }),
   });
 
-  const removeRequest = useCallback(async (requestId) => {
-    await deleteRequest(token, endpointId, requestId);
-    setRequests((current) => current.filter((item) => item.id !== requestId));
-    setSelectedRequest((current) => current?.id === requestId ? null : current);
-  }, [token, endpointId]);
+  const removeRequest = useCallback(
+    async (requestId) => {
+      await deleteRequest(token, endpointId, requestId);
+      setRequests((current) => current.filter((item) => item.id !== requestId));
+      setSelectedRequest((current) => (current?.id === requestId ? null : current));
+    },
+    [token, endpointId],
+  );
 
   const clear = useCallback(async () => {
     await clearRequests(token, endpointId);

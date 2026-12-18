@@ -18,7 +18,7 @@ Developers integrating third-party services (Stripe, GitHub, Razorpay, etc.) nee
 **User:** a developer wiring up or debugging a webhook integration.
 
 **W1 — Create an endpoint**
-Sign in → click *New endpoint* → give it a name → the app generates a unique URL → copy it.
+Sign in → click _New endpoint_ → give it a name → the app generates a unique URL → copy it.
 
 **W2 — Capture and inspect**
 Send a request to the URL (cURL, Postman or a real provider) → it appears in the dashboard immediately → click it to see method, headers, query parameters and body.
@@ -39,12 +39,12 @@ curl -X POST "http://localhost:5000/hook/<token>?source=test" \
 
 ## 3. Scope at a Glance
 
-| Priority | Meaning | Features |
-|---|---|---|
-| **P0 — Core** | Must ship, fully tested | F1–F8 |
-| **P1 — Polish** | Ship once P0 is tested | F9–F12 |
-| **P2 — Stretch** | Only if P0 + P1 are done and the README is drafted | F13–F16 |
-| **Out of scope** | Deliberately not built | See section 7 |
+| Priority         | Meaning                                            | Features      |
+| ---------------- | -------------------------------------------------- | ------------- |
+| **P0 — Core**    | Must ship, fully tested                            | F1–F8         |
+| **P1 — Polish**  | Ship once P0 is tested                             | F9–F12        |
+| **P2 — Stretch** | Only if P0 + P1 are done and the README is drafted | F13–F16       |
+| **Out of scope** | Deliberately not built                             | See section 7 |
 
 ---
 
@@ -57,6 +57,7 @@ curl -X POST "http://localhost:5000/hook/<token>?source=test" \
 - Auth middleware protects all management routes.
 
 **Acceptance criteria**
+
 - Duplicate email → `409`.
 - Wrong password and unknown email return the **same** `401` message (no user enumeration).
 - Missing, malformed or expired token → `401`.
@@ -70,6 +71,7 @@ curl -X POST "http://localhost:5000/hook/<token>?source=test" \
 - Per-user endpoint cap (e.g. 10) to limit abuse.
 
 **Acceptance criteria**
+
 - Token has a unique index and is not derived from any sequential ID.
 - User A requesting, renaming or deleting user B's endpoint gets `404` (not `403`, to avoid revealing it exists).
 - Deleting an endpoint removes all of its captured requests (verified directly in the DB).
@@ -86,17 +88,20 @@ curl -X POST "http://localhost:5000/hook/<token>?source=test" \
 It responds quickly with `200 {"received": true, "id": "<requestId>"}`.
 
 **Body handling**
+
 - The capture route is mounted **before** the global JSON/urlencoded parsers and reads the body with `express.raw({ type: '*/*' })`. A malformed payload must never cause a rejection, because a malformed payload is exactly what someone is trying to debug.
 - The body is stored as the **raw string** (UTF-8). Non-text bodies are stored as base64 with a `bodyEncoding` flag.
 - Parsing (JSON, urlencoded) happens **at read time** for display, best-effort, with an `unparseable` flag on failure.
 - Multipart bodies are stored raw and shown raw (known limitation).
 
 **Limits**
+
 - Body over the limit (default 1 MB, configurable) → `413`, nothing stored.
 - Rate limit per endpoint token (generous default of 120 requests/minute, configurable) → `429`. The limit is shared across all source IPs using that endpoint token; authentication routes use a separate per-IP limit.
 - Unknown or deleted token → `404`, nothing stored.
 
 **Acceptance criteria (each becomes a test)**
+
 - JSON, form-encoded, plain text, empty body, and a `GET` with only a query string are all captured with correct fields.
 - Malformed JSON (`{"a":`) → `200`, body stored intact, shown as unparseable.
 - Body containing `{"$set":1,"a.b":2}` is stored and displayed unchanged.
@@ -109,9 +114,10 @@ It responds quickly with `200 {"received": true, "id": "<requestId>"}`.
 
 - **List:** newest first; each row shows method badge, path, relative and absolute time, content type, size. Cursor-based pagination ("Load more").
 - **Detail panel:** overview (method, full URL, IP, timestamp, size), headers table, query parameters table, body view.
-- **Body view:** pretty-printed JSON, form fields as a table, or raw text. Toggle between *Parsed* and *Raw*. Show a warning when the body could not be parsed.
+- **Body view:** pretty-printed JSON, form fields as a table, or raw text. Toggle between _Parsed_ and _Raw_. Show a warning when the body could not be parsed.
 
 **Acceptance criteria**
+
 - Cursor pagination returns no duplicates or gaps when new requests arrive between page loads.
 - Fetching a request that belongs to another user's endpoint → `404`.
 - A payload containing `<script>alert(1)</script>` is rendered as inert text (no `dangerouslySetInnerHTML`).
@@ -125,6 +131,7 @@ It responds quickly with `200 {"received": true, "id": "<requestId>"}`.
 - On reconnect, the client re-fetches the latest page to fill any gap.
 
 **Acceptance criteria**
+
 - Connecting without a valid token is rejected.
 - User A trying to join user B's endpoint room is denied and receives no events.
 - Two tabs open on the same endpoint both update.
@@ -137,6 +144,7 @@ It responds quickly with `200 {"received": true, "id": "<requestId>"}`.
 - The search term is **escaped** before use in a regex, never passed through raw.
 
 **Acceptance criteria**
+
 - Searching for `a.b(` or `[` neither throws nor behaves as a regex.
 - Filters combine (e.g. `method=POST` AND text `payment`).
 - No matches shows an empty state, not an error.
@@ -149,6 +157,7 @@ It responds quickly with `200 {"received": true, "id": "<requestId>"}`.
 - Open tabs update through the socket events from F5.
 
 **Acceptance criteria**
+
 - After clearing, the DB has zero requests for that endpoint and the UI shows the empty state.
 - Another user cannot clear or delete these (`404`).
 
@@ -160,6 +169,7 @@ It responds quickly with `200 {"received": true, "id": "<requestId>"}`.
 - `helmet`, per-IP rate limiting on auth routes, and environment variables validated at startup. CORS is disabled for the same-origin deployment; only enable an explicit origin allow-list if the client is hosted separately.
 
 **Acceptance criteria**
+
 - Invalid ObjectId in a URL → `400`, not `500`.
 - Malformed JSON sent to a management route → `400` with a JSON error body.
 - A forced internal error → `500` with no stack trace in the response.
@@ -169,15 +179,19 @@ It responds quickly with `200 {"received": true, "id": "<requestId>"}`.
 ## 5. P1 — Polish
 
 ### F9. Copy Helpers · Size S
+
 Copy webhook URL, copy a ready-made cURL example for the endpoint, copy request body, copy request as cURL.
 
 ### F10. Retention Limits · Size S–M
+
 Keep only the latest N requests per endpoint (e.g. 200, best-effort pruning on insert) and add a TTL index (e.g. 7 days) on `receivedAt`. Show this policy in the UI.
 
 ### F11. UX States and Responsiveness · Size M
+
 Loading skeletons, an empty state that shows the endpoint's cURL snippet ("Waiting for your first request…"), error toasts, responsive layout.
 
 ### F12. Project Hygiene · Size S
+
 ESLint + Prettier, `.env.example`, `docker-compose.yml` for MongoDB, GitHub Actions workflow running tests, conventional commit messages, and a **seed script** that creates demo data (useful for screenshots).
 
 ---
@@ -187,18 +201,23 @@ ESLint + Prettier, `.env.example`, `docker-compose.yml` for MongoDB, GitHub Acti
 Start these only when P0 is tested and the README draft exists.
 
 ### F13. Signature Verification · Size M
+
 Optionally store a secret on an endpoint. For GitHub requests, recompute HMAC-SHA256 over the **stored raw body** and compare to `X-Hub-Signature-256` using `crypto.timingSafeEqual`. Show a ✔ valid / ✘ invalid badge.
+
 - The secret is never returned by any API response.
 - Tests: correct signature, one byte of body changed, wrong secret, missing header.
 - Stripe's scheme also involves a timestamp tolerance, so do GitHub first.
 
 ### F14. Configurable Response · Size S–M
+
 Let the user choose the status code (and optional body) the endpoint returns, so they can simulate a provider seeing a `500` and test its retry behaviour. Validate the status range.
 
 ### F15. Export · Size S
+
 Export a request as JSON or as a cURL command.
 
 ### F16. Sub-path Capture · Size S
+
 Accept `/hook/:token/*` and store the sub-path, so one endpoint can mimic `/stripe/events` and `/github/events`.
 
 ---
@@ -218,15 +237,16 @@ Accept `/hook/:token/*` and store the sub-path, so one endpoint can mimic `/stri
 
 Detailed schemas will be in the architecture document.
 
-| Entity | Key fields |
-|---|---|
-| **User** | `email` (unique), `passwordHash`, `createdAt` |
-| **Endpoint** | `owner` (ref), `name`, `token` (unique), `createdAt`, `lastRequestAt` |
+| Entity              | Key fields                                                                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **User**            | `email` (unique), `passwordHash`, `createdAt`                                                                                                                                     |
+| **Endpoint**        | `owner` (ref), `name`, `token` (unique), `createdAt`, `lastRequestAt`                                                                                                             |
 | **CapturedRequest** | `endpoint` (ref), `method`, `url` (original, with query string), `headers` (array of `{name, value}`), `body` (string), `bodyEncoding`, `contentType`, `size`, `ip`, `receivedAt` |
 
 **Indexes:** `Endpoint.token` unique · `Endpoint {owner, createdAt}` · `CapturedRequest {endpoint, receivedAt, _id}` · TTL on `CapturedRequest.receivedAt`.
 
 **Design decisions to be able to explain**
+
 - **Raw body stored, parsed on read.** Parsed JSON with keys starting with `$` or containing `.` can be problematic to store in MongoDB depending on driver and server version. Storing the raw string avoids the question, and also preserves exactly what the sender transmitted. Verify this with a test rather than assuming.
 - **Headers as an array of pairs, not an object.** Preserves order and duplicate headers, and avoids odd header names becoming Mongo field names.
 - **Request counts computed at read time**, not stored as a counter. TTL expiry and pruning delete documents without running application code, so a stored counter would drift.
@@ -236,13 +256,13 @@ Detailed schemas will be in the architecture document.
 
 ## 9. Testing Plan
 
-| Layer | Tools | What it covers |
-|---|---|---|
-| Unit | Vitest | body parsing, filter-query builder, signature verifier (if built), token generation |
-| API integration | Vitest + Supertest + mongodb-memory-server | every route: success, validation failure, auth failure, ownership failure |
-| Socket | Vitest + socket.io-client | handshake auth, room ownership, emit on capture, clear and delete events |
-| Frontend (P1) | React Testing Library | request list, detail view, filter bar |
-| Manual E2E | cURL / Postman | checklist run before submission, including one real third-party payload via the deployed instance |
+| Layer           | Tools                                      | What it covers                                                                                    |
+| --------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Unit            | Vitest                                     | body parsing, filter-query builder, signature verifier (if built), token generation               |
+| API integration | Vitest + Supertest + mongodb-memory-server | every route: success, validation failure, auth failure, ownership failure                         |
+| Socket          | Vitest + socket.io-client                  | handshake auth, room ownership, emit on capture, clear and delete events                          |
+| Frontend (P1)   | React Testing Library                      | request list, detail view, filter bar                                                             |
+| Manual E2E      | cURL / Postman                             | checklist run before submission, including one real third-party payload via the deployed instance |
 
 Priority order for tests: **F3 capture → ownership checks (F2, F4, F5, F7) → F1 auth → F6 filters**.
 
@@ -283,17 +303,18 @@ To be refined as they are discovered during development.
 
 ## 12. How This Maps to the Assessment
 
-| Criterion | Where it shows |
-|---|---|
-| Technical skills and implementation | Raw body capture, socket handshake auth, Mongo indexes and TTL |
-| Code quality | Layered structure (routes → controllers → services → models), Zod, centralized errors, lint |
-| Problem solving | Malformed payloads, `$`/`.` keys, cursor pagination, reconnect gap, filter vs live-update interaction |
-| AI tool usage | See candidate activities below |
-| Functionality and testing | Section 9; every acceptance criterion above is testable |
-| GitHub and documentation | Seed script, demo GIF, architecture diagram, CI badge |
-| Independent understanding | Section 8 lists the design decisions and the reasons for each |
+| Criterion                           | Where it shows                                                                                        |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Technical skills and implementation | Raw body capture, socket handshake auth, Mongo indexes and TTL                                        |
+| Code quality                        | Layered structure (routes → controllers → services → models), Zod, centralized errors, lint           |
+| Problem solving                     | Malformed payloads, `$`/`.` keys, cursor pagination, reconnect gap, filter vs live-update interaction |
+| AI tool usage                       | See candidate activities below                                                                        |
+| Functionality and testing           | Section 9; every acceptance criterion above is testable                                               |
+| GitHub and documentation            | Seed script, demo GIF, architecture diagram, CI badge                                                 |
+| Independent understanding           | Section 8 lists the design decisions and the reasons for each                                         |
 
 **Candidate Code0 activities** (log what actually happens, including anything it got wrong):
+
 1. Scaffold the capture route, then write your own malformed-body tests to check it.
 2. Socket auth middleware and room ownership, verified with a cross-user test.
 3. Filter query builder and Mongo indexes, checked against `explain()` output.

@@ -17,9 +17,7 @@ afterAll(disconnectTestDatabase);
 
 async function createOwnedEndpoint() {
   const email = `requests-${randomUUID()}@example.com`;
-  const registration = await request(app)
-    .post('/api/auth/register')
-    .send({ email, password });
+  const registration = await request(app).post('/api/auth/register').send({ email, password });
   const endpointResponse = await request(app)
     .post('/api/endpoints')
     .set('Authorization', `Bearer ${registration.body.token}`)
@@ -52,7 +50,11 @@ describe('request history and detail', () => {
   test('returns summaries newest-first and paginates with a stable cursor', async () => {
     const { endpoint, token } = await createOwnedEndpoint();
     const timestamp = new Date('2026-01-01T00:00:00.000Z');
-    const ids = ['000000000000000000000001', '000000000000000000000002', '000000000000000000000003'];
+    const ids = [
+      '000000000000000000000001',
+      '000000000000000000000002',
+      '000000000000000000000003',
+    ];
     for (let index = 0; index < ids.length; index += 1) {
       await seedRequest(endpoint, {
         _id: new mongoose.Types.ObjectId(ids[index]),
@@ -185,8 +187,17 @@ describe('request history and detail', () => {
   test('returns binary, multipart, text, and empty body views', async () => {
     const { endpoint, token } = await createOwnedEndpoint();
     const cases = [
-      { body: 'AAEC/w==', bodyEncoding: 'base64', contentType: 'application/octet-stream', expected: 'binary' },
-      { body: '--boundary\r\npart', contentType: 'multipart/form-data; boundary=x', expected: 'multipart' },
+      {
+        body: 'AAEC/w==',
+        bodyEncoding: 'base64',
+        contentType: 'application/octet-stream',
+        expected: 'binary',
+      },
+      {
+        body: '--boundary\r\npart',
+        contentType: 'multipart/form-data; boundary=x',
+        expected: 'multipart',
+      },
       { body: 'hello', contentType: 'text/plain', expected: 'text' },
       { body: '', contentType: '', expected: 'empty' },
     ];

@@ -120,11 +120,10 @@ describe('public webhook capture', () => {
     expect(response.status).toBe(200);
     const [stored] = await savedRequests(endpoint.id);
     expect(stored.url).toBe(`/hook/${endpoint.token}?x=1&x=2`);
-    expect(stored.headers.filter((header) => header.name.toLowerCase() === 'x-repeat'))
-      .toEqual([
-        { name: 'X-Repeat', value: 'first' },
-        { name: 'X-Repeat', value: 'second' },
-      ]);
+    expect(stored.headers.filter((header) => header.name.toLowerCase() === 'x-repeat')).toEqual([
+      { name: 'X-Repeat', value: 'first' },
+      { name: 'X-Repeat', value: 'second' },
+    ]);
   });
 
   test('captures a bodyless GET with its query string', async () => {
@@ -143,9 +142,7 @@ describe('public webhook capture', () => {
 
   test('accepts OPTIONS like any other capture method', async () => {
     const endpoint = await createCaptureUrl();
-    const response = await request(app).options(
-      endpoint.url.replace(/^https?:\/\/[^/]+/, ''),
-    );
+    const response = await request(app).options(endpoint.url.replace(/^https?:\/\/[^/]+/, ''));
 
     expect(response.status).toBe(200);
     expect((await savedRequests(endpoint.id))[0].method).toBe('OPTIONS');
@@ -168,8 +165,7 @@ describe('public webhook capture', () => {
     const response = await request(app).post('/hook/unknown-token').send('payload');
 
     expect(response.status).toBe(404);
-    expect(await mongoose.connection.collection('capturedrequests').countDocuments())
-      .toBe(0);
+    expect(await mongoose.connection.collection('capturedrequests').countDocuments()).toBe(0);
   });
 
   test('shares the rate limit by endpoint token across source IPs', async () => {

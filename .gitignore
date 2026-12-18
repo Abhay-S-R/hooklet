@@ -8,4 +8,5 @@ coverage/
 **/.env.*
 !**/.env.example
 .DS_Store
+.local/
 .superpowers/

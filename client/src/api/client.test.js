@@ -31,11 +31,14 @@ describe('apiRequest', () => {
   test('normalizes API errors and clears the session on 401', async () => {
     const logout = vi.fn();
     setUnauthorizedHandler(logout);
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: false,
-      status: 401,
-      json: async () => ({ error: { code: 'UNAUTHORIZED', message: 'Authentication required' } }),
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: { code: 'UNAUTHORIZED', message: 'Authentication required' } }),
+      }),
+    );
 
     await expect(apiRequest('/api/endpoints')).rejects.toMatchObject({
       name: 'ApiError',

@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "A webhook inspection dashboard built with the MERN stack.",
+  "engines": {
+    "node": ">=22"
+  },
   "workspaces": [
     "server",
     "client"
@@ -11,10 +14,15 @@
     "dev": "concurrently -k -n server,client \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
+    "seed": "node server/scripts/seed.js",
     "build": "npm --prefix client run build",
-    "test": "npm --prefix server test && npm --prefix client test"
+    "test": "npm --prefix server test && npm --prefix client test",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "@biomejs/biome": "2.6.11"
   }
 }

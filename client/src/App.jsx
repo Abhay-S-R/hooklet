@@ -8,15 +8,34 @@ import RegisterPage from './pages/RegisterPage';
 
 function PublicOnly({ children }) {
   const { user, ready } = useAuth();
-  if (!ready) return <main className="screen-center"><p>Checking your session…</p></main>;
+  if (!ready)
+    return (
+      <main className="screen-center">
+        <p>Checking your session…</p>
+      </main>
+    );
   return user ? <Navigate to="/" replace /> : children;
 }
 
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
-      <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
+      <Route
+        path="/login"
+        element={
+          <PublicOnly>
+            <LoginPage />
+          </PublicOnly>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <PublicOnly>
+            <RegisterPage />
+          </PublicOnly>
+        }
+      />
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/endpoints/:endpointId" element={<EndpointPage />} />
@@ -27,5 +46,11 @@ export function AppRoutes() {
 }
 
 export default function App() {
-  return <AuthProvider><BrowserRouter><AppRoutes /></BrowserRouter></AuthProvider>;
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AuthProvider>
+  );
 }

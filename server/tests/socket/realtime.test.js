@@ -108,9 +108,7 @@ describe('Socket.IO authentication and endpoint rooms', () => {
         transports: ['websocket'],
       });
       clients.add(socket);
-      const connectionError = new Promise((resolve) =>
-        socket.once('connect_error', resolve),
-      );
+      const connectionError = new Promise((resolve) => socket.once('connect_error', resolve));
       socket.connect();
 
       const error = await connectionError;

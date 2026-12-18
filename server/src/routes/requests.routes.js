@@ -14,11 +14,7 @@ router.get(
   validate({ params: requestListParamsSchema, query: requestListQuerySchema }),
   requestsController.list,
 );
-router.delete(
-  '/',
-  validate({ params: requestListParamsSchema }),
-  requestsController.clear,
-);
+router.delete('/', validate({ params: requestListParamsSchema }), requestsController.clear);
 router.get('/:requestId', validate({ params: requestParamsSchema }), requestsController.detail);
 router.delete('/:requestId', validate({ params: requestParamsSchema }), requestsController.remove);
 

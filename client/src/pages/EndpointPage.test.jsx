@@ -26,7 +26,9 @@ vi.mock('socket.io-client', () => ({
     const handlers = {};
     const socket = {
       handlers,
-      on: (event, handler) => { handlers[event] = handler; },
+      on: (event, handler) => {
+        handlers[event] = handler;
+      },
       emit: vi.fn((event, endpointId, acknowledge) => {
         if (event === 'endpoint:join') acknowledge?.({ ok: true, endpointId });
       }),
@@ -56,11 +58,17 @@ const firstRequest = {
 };
 
 function renderEndpoint() {
-  localStorage.setItem('hooklet.session', JSON.stringify({ token: 'valid-jwt', user: { id: 'user-1', email: 'dev@example.com' } }));
+  localStorage.setItem(
+    'hooklet.session',
+    JSON.stringify({ token: 'valid-jwt', user: { id: 'user-1', email: 'dev@example.com' } }),
+  );
   return render(
     <AuthProvider>
       <MemoryRouter initialEntries={[`/endpoints/${endpoint.id}`]}>
-        <Routes><Route path="/endpoints/:endpointId" element={<EndpointPage />} /><Route path="/" element={<p>Endpoint desk</p>} /></Routes>
+        <Routes>
+          <Route path="/endpoints/:endpointId" element={<EndpointPage />} />
+          <Route path="/" element={<p>Endpoint desk</p>} />
+        </Routes>
       </MemoryRouter>
     </AuthProvider>,
   );
@@ -77,8 +85,15 @@ beforeEach(() => {
     ...firstRequest,
     endpointId: endpoint.id,
     ip: '127.0.0.1',
-    headers: [{ name: 'Content-Type', value: 'application/json' }, { name: 'X-Repeat', value: 'one' }, { name: 'X-Repeat', value: 'two' }],
-    query: [{ name: 'source', value: 'demo' }, { name: 'source', value: 'second' }],
+    headers: [
+      { name: 'Content-Type', value: 'application/json' },
+      { name: 'X-Repeat', value: 'one' },
+      { name: 'X-Repeat', value: 'two' },
+    ],
+    query: [
+      { name: 'source', value: 'demo' },
+      { name: 'source', value: 'second' },
+    ],
     body: '<img src=x onerror=alert(1)>',
     bodyView: { kind: 'text', body: '<img src=x onerror=alert(1)>' },
   });
@@ -115,17 +130,29 @@ describe('endpoint request inspector', () => {
     renderEndpoint();
     await screen.findByRole('button', { name: /POST.*source=demo/s });
     const socket = socketState.clients[0];
-    const liveRequest = { ...firstRequest, id: '64b000000000000000000012', method: 'GET', url: '/hook/capture-token?live=1' };
+    const liveRequest = {
+      ...firstRequest,
+      id: '64b000000000000000000012',
+      method: 'GET',
+      url: '/hook/capture-token?live=1',
+    };
     socket.fire('request:new', liveRequest);
     socket.fire('request:new', liveRequest);
     expect(await screen.findByRole('button', { name: /GET.*live=1/s })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /GET.*live=1/s })).toHaveLength(1);
 
-    await user.type(screen.getByRole('textbox', { name: 'Search URL, headers, or body' }), 'never-match');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Search URL, headers, or body' }),
+      'never-match',
+    );
     await user.click(screen.getByRole('button', { name: 'Apply filters' }));
     await waitFor(() => expect(screen.getByText('No matching requests')).toBeInTheDocument());
     socket.fire('request:new', { ...liveRequest, id: '64b000000000000000000013' });
-    expect(await screen.findByRole('button', { name: '1 new request arrived while filters were active. Refresh results.' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', {
+        name: '1 new request arrived while filters were active. Refresh results.',
+      }),
+    ).toBeInTheDocument();
   });
 
   test('applies filters, loads another page, and confirms clear history', async () => {
@@ -137,12 +164,21 @@ describe('endpoint request inspector', () => {
     renderEndpoint();
     await screen.findByRole('button', { name: /POST.*source=demo/s });
     await user.click(screen.getByRole('button', { name: 'Load older requests' }));
-    await waitFor(() => expect(requestApi.listRequests).toHaveBeenCalledWith('valid-jwt', endpoint.id, expect.any(Object), 'next-page'));
+    await waitFor(() =>
+      expect(requestApi.listRequests).toHaveBeenCalledWith(
+        'valid-jwt',
+        endpoint.id,
+        expect.any(Object),
+        'next-page',
+      ),
+    );
     await user.click(screen.getByRole('button', { name: 'Clear history' }));
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveTextContent('removes every captured request');
     await user.click(within(dialog).getByRole('button', { name: 'Clear history' }));
-    await waitFor(() => expect(requestApi.clearRequests).toHaveBeenCalledWith('valid-jwt', endpoint.id));
+    await waitFor(() =>
+      expect(requestApi.clearRequests).toHaveBeenCalledWith('valid-jwt', endpoint.id),
+    );
   });
 
   test('sends method and date filters to the request API', async () => {
@@ -154,16 +190,22 @@ describe('endpoint request inspector', () => {
     await screen.findByRole('button', { name: /POST.*source=demo/s });
 
     await user.click(screen.getByLabelText('GET'));
-    await user.type(screen.getByRole('textbox', { name: 'Search URL, headers, or body' }), 'evt_123');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Search URL, headers, or body' }),
+      'evt_123',
+    );
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-18T09:00' } });
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-18T17:00' } });
     await user.click(screen.getByRole('button', { name: 'Apply filters' }));
 
-    await waitFor(() => expect(requestApi.listRequests).toHaveBeenLastCalledWith(
-      'valid-jwt',
-      endpoint.id,
-      { methods: ['GET'], from: '2026-12-18T09:00', to: '2026-12-18T17:00', q: 'evt_123' },
-    ));
+    await waitFor(() =>
+      expect(requestApi.listRequests).toHaveBeenLastCalledWith('valid-jwt', endpoint.id, {
+        methods: ['GET'],
+        from: '2026-12-18T09:00',
+        to: '2026-12-18T17:00',
+        q: 'evt_123',
+      }),
+    );
     expect(await screen.findByText('No matching requests')).toBeInTheDocument();
   });
 
@@ -175,18 +217,31 @@ describe('endpoint request inspector', () => {
     const requestDialog = screen.getByRole('dialog');
     expect(requestDialog).toHaveTextContent('captured request will be permanently removed');
     await user.click(within(requestDialog).getByRole('button', { name: 'Delete', exact: true }));
-    await waitFor(() => expect(requestApi.deleteRequest).toHaveBeenCalledWith('valid-jwt', endpoint.id, firstRequest.id));
+    await waitFor(() =>
+      expect(requestApi.deleteRequest).toHaveBeenCalledWith(
+        'valid-jwt',
+        endpoint.id,
+        firstRequest.id,
+      ),
+    );
 
     await user.click(screen.getByRole('button', { name: 'Delete endpoint' }));
     const endpointDialog = screen.getByRole('dialog');
     expect(endpointDialog).toHaveTextContent('endpoint and all of its captured requests');
     await user.click(within(endpointDialog).getByRole('button', { name: 'Delete', exact: true }));
-    await waitFor(() => expect(endpointApi.deleteEndpoint).toHaveBeenCalledWith('valid-jwt', endpoint.id));
+    await waitFor(() =>
+      expect(endpointApi.deleteEndpoint).toHaveBeenCalledWith('valid-jwt', endpoint.id),
+    );
     expect(await screen.findByText('Endpoint desk')).toBeInTheDocument();
   });
 
   test('rejoins its room and merges missed requests after a socket reconnect', async () => {
-    const missedRequest = { ...firstRequest, id: '64b000000000000000000019', method: 'PATCH', url: '/after-reconnect' };
+    const missedRequest = {
+      ...firstRequest,
+      id: '64b000000000000000000019',
+      method: 'PATCH',
+      url: '/after-reconnect',
+    };
     requestApi.listRequests
       .mockResolvedValueOnce({ requests: [firstRequest], nextCursor: null })
       .mockResolvedValueOnce({ requests: [missedRequest, firstRequest], nextCursor: null });
@@ -197,7 +252,9 @@ describe('endpoint request inspector', () => {
     socket.fire('connect');
 
     expect(socket.emit).toHaveBeenCalledWith('endpoint:join', endpoint.id, expect.any(Function));
-    expect(await screen.findByRole('button', { name: /PATCH.*after-reconnect/s })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /PATCH.*after-reconnect/s }),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /POST.*source=demo/s })).toHaveLength(1);
   });
 });

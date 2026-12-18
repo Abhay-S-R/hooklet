@@ -30,17 +30,19 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    if (!session?.token) {
+    const token = session?.token;
+    if (!token) {
       setReady(true);
       return () => {
         active = false;
       };
     }
 
-    getCurrentUser(session.token)
+    setReady(false);
+    getCurrentUser(token)
       .then(({ user }) => {
         if (active) {
-          const next = { token: session.token, user };
+          const next = { token, user };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
           setSession(next);
         }
@@ -55,27 +57,40 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, []); // Session is validated once when the provider mounts.
+  }, [logout, session?.token]);
 
   const establishSession = useCallback((next) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     setSession(next);
   }, []);
 
-  const login = useCallback(async (credentials) => {
-    const next = await loginRequest(credentials);
-    establishSession(next);
-    return next;
-  }, [establishSession]);
+  const login = useCallback(
+    async (credentials) => {
+      const next = await loginRequest(credentials);
+      establishSession(next);
+      return next;
+    },
+    [establishSession],
+  );
 
-  const register = useCallback(async (credentials) => {
-    const next = await registerRequest(credentials);
-    establishSession(next);
-    return next;
-  }, [establishSession]);
+  const register = useCallback(
+    async (credentials) => {
+      const next = await registerRequest(credentials);
+      establishSession(next);
+      return next;
+    },
+    [establishSession],
+  );
 
   const value = useMemo(
-    () => ({ user: session?.user || null, token: session?.token || null, ready, login, register, logout }),
+    () => ({
+      user: session?.user || null,
+      token: session?.token || null,
+      ready,
+      login,
+      register,
+      logout,
+    }),
     [session, ready, login, register, logout],
   );
 

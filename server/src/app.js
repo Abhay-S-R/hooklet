@@ -3,6 +3,9 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const path = require('node:path');
 const healthRoutes = require('./routes/health.routes');
+const authRoutes = require('./routes/auth.routes');
+const endpointsRoutes = require('./routes/endpoints.routes');
+const requireAuth = require('./middleware/requireAuth');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -33,12 +36,18 @@ app.all(
 
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/health', healthRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/endpoints', requireAuth, endpointsRoutes);
 
 if (process.env.NODE_ENV === 'production') {
   const clientBuild = path.join(__dirname, '../../client/dist');
   app.use(express.static(clientBuild));
-app.get('/{*splat}', (req, res, next) => {
-    if (req.path === '/api' || req.path.startsWith('/api/') || req.path.startsWith('/hook/')) {
+  app.get('/{*splat}', (req, res, next) => {
+    if (
+      req.path === '/api' ||
+      req.path.startsWith('/api/') ||
+      req.path.startsWith('/hook/')
+    ) {
       return next();
     }
     return res.sendFile(path.join(clientBuild, 'index.html'));

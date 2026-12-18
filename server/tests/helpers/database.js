@@ -4,6 +4,7 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 let mongoServer;
 
 async function connectTestDatabase() {
+  process.env.JWT_SECRET ||= 'this-is-a-test-only-secret-with-more-than-32-characters';
   mongoServer = await MongoMemoryServer.create();
   await mongoose.connect(mongoServer.getUri());
 }

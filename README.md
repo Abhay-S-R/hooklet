@@ -1,6 +1,9 @@
 # Hooklet
 
-Hooklet is a small webhook inspection dashboard. Create a private capture URL, send it requests, and inspect the captured method, headers, query parameters, and body in a live feed.
+Hooklet is a small webhook inspection dashboard. Create a private capture URL, send it requests, and inspect the captured method, headers, query parameters, and body in a live feed.  
+It helps developers check what their applications and integrations send to a webhook endpoint.  
+Requests appear as they arrive, with tools to filter traffic and browse older captures.  
+Use the request inspector to review payload details or copy a captured request as cURL for debugging.
 
 ## Features
 
@@ -13,9 +16,17 @@ Hooklet is a small webhook inspection dashboard. Create a private capture URL, s
 - Clear request history or delete an endpoint and its captured history.
 - Browse the REST API in Swagger UI.
 
-## Technology
+## Technologies used
 
-MongoDB, Express 5, React 19, Node.js, Mongoose, Socket.IO, Vite, React Router, Zod, Vitest, Supertest, and React Testing Library.
+| Layer                            | Technologies                                                    |
+| -------------------------------- | --------------------------------------------------------------- |
+| Frontend                         | React 19, Vite, React Router, Socket.IO Client                  |
+| Backend                          | Node.js 22, Express 5, Socket.IO                                |
+| Database                         | MongoDB, Mongoose                                               |
+| API validation and documentation | Zod, OpenAPI 3, Swagger UI                                      |
+| Testing                          | Vitest, Supertest, React Testing Library, MongoDB Memory Server |
+| Code quality                     | Biome for linting and formatting                                |
+| Local development and CI         | Docker Compose, GitHub Actions                                  |
 
 ## Architecture
 
@@ -86,16 +97,25 @@ Sign in with those credentials and open **Demo webhook**. The account and endpoi
 
 ## Send a test request
 
-Copy an endpoint’s Webhook URL from the inspector, assign it in PowerShell, then send a sample request:
+Copy an endpoint’s Webhook URL from the inspector, assign it in PowerShell, then send three sample requests:
 
 ```powershell
 $hookUrl = 'http://localhost:5000/hook/<your-token>'
+
 Invoke-RestMethod -Method Post -Uri $hookUrl `
   -ContentType 'application/json' `
   -Body '{"event":"payment.created","amount":4999}'
+
+Invoke-RestMethod -Method Post -Uri $hookUrl `
+  -ContentType 'application/json' `
+  -Body '{"event":"user.signed_up","user":{"id":"usr_42","plan":"starter"}}'
+
+Invoke-RestMethod -Method Post -Uri $hookUrl `
+  -ContentType 'application/json' `
+  -Body '{"event":"order.shipped","orderId":"ord_105","items":["notebook","pen"]}'
 ```
 
-The server acknowledges the capture and the request appears in the endpoint feed. Use the inspector’s **Copy cURL** action for a ready-made command.
+Each command sends a separate request, and the server acknowledges each capture. All three should appear in the endpoint feed with different event names and payload shapes. Use the inspector’s **Copy cURL** action for a ready-made command.
 
 ## Test, lint, format, and build
 
@@ -150,7 +170,14 @@ The screenshots below follow one workflow from creating an endpoint to inspectin
 
 ## Code0 development experience
 
-Code0 assisted with four development activities: adding Swagger/OpenAPI documentation, understanding the core backend tests, reviewing code and formatting with Biome, and understanding and contributing to the Docker Compose MongoDB workflow. I reviewed the resulting implementation and checked the relevant routes, tests, configuration, lint, and formatting results. The detailed activity record, including each verification and outcome, is in [`docs/code0-usage.md`](docs/code0-usage.md).
+Code0 assisted with these development activities:
+
+- Adding Swagger UI and OpenAPI documentation for the HTTP API.
+- Explaining the purpose and coverage of the core backend tests.
+- Reviewing code and applying formatting and refactoring suggestions with Biome.
+- Understanding and contributing to the Docker Compose MongoDB workflow.
+
+I reviewed the implementation and independently checked relevant routes, tests, configuration, lint, and formatting results. The detailed activity record, including each verification and outcome, is in [`docs/code0-usage.md`](docs/code0-usage.md).
 
 ## Known limitations
 

@@ -3,6 +3,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const path = require('node:path');
 const healthRoutes = require('./routes/health.routes');
+const captureRoutes = require('./routes/capture.routes');
 const authRoutes = require('./routes/auth.routes');
 const endpointsRoutes = require('./routes/endpoints.routes');
 const requireAuth = require('./middleware/requireAuth');
@@ -19,20 +20,8 @@ app.use(
   }),
 );
 
-// Keep the public capture door ahead of JSON parsing so arbitrary payloads
-// can be read as bytes. Task 3 replaces this temporary handler with capture.
-app.all(
-  '/hook/:token',
-  express.raw({ type: '*/*', limit: process.env.MAX_BODY_BYTES || '1mb' }),
-  (_req, res) => {
-    res.status(501).json({
-      error: {
-        code: 'CAPTURE_NOT_READY',
-        message: 'Webhook capture is not available yet',
-      },
-    });
-  },
-);
+// Register the public raw-body capture door before the management JSON parser.
+app.use('/hook/:token', captureRoutes);
 
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/health', healthRoutes);
